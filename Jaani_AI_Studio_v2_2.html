@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827">
-<title>Jaani AI Studio v2.2 — Trending + Free Visuals</title>
+<title>Jaani AI Studio v2.1 — Trending + Free Visuals</title>
 <style>
 :root{
   --bg:#0b1220;--panel:#131f32;--panel2:#0e1829;--line:#263650;
@@ -112,21 +112,13 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 }
 .idea a{color:var(--accent2)}
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "@huggingface/transformers": "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.js",
-    "phonemizer": "https://esm.sh/phonemizer@1.2.1"
-  }
-}
-</script>
 </head>
 <body>
 <main>
 <section class="hero">
-  <span class="tag">VERSION 2.2 • iOS KOKORO FIX + TRENDING</span>
+  <span class="tag">VERSION 2.1 • TRENDING + FREE VISUALS</span>
   <span class="tag blue">AUTOTUBE + FFMPEG COMPANION</span>
-  <h1>Jaani AI Studio v2.2 🎬</h1>
+  <h1>Jaani AI Studio v2.1 🎬</h1>
   <p>Unified documentary production system: multi-provider AI scripts, narration audio, scene visuals (images/videos/fallback), SRT subtitles, background music &amp; transitions, 16:9 &amp; 9:16 export, and AutoTube Companion JSON export.</p>
   <div class="row">
     <button type="button" class="secondary" onclick="saveProject(true)">💾 Save Project</button>
@@ -201,7 +193,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="danger" onclick="clearApiKey('img')">Clear</button>
   </div>
 
-  <h3>Optional free keys (v2.2)</h3>
+  <h3>Optional free keys (v2.1)</h3>
   <label>Pexels API Key — free stock photos for scenes (get one at pexels.com/api)</label>
   <div class="key-row">
     <input id="pexelsKey" type="password" autocomplete="off" placeholder="Pexels key…" oninput="saveExtraKey('pexelsKey','jaani_v2_pexels_key')">
@@ -227,7 +219,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 <section class="card" id="sec-trend">
-  <h2>Trending Topics <span class="pill ok">v2.2</span></h2>
+  <h2>Trending Topics <span class="pill ok">v2.1</span></h2>
   <div class="notice">Trending means people are searching for it right now. It does not guarantee views: the video still needs a strong title, a hook in the first 5 seconds and your own angle. Do not make claims about real people or health/legal topics without checking facts.</div>
   <div class="row">
     <div>
@@ -1322,7 +1314,28 @@ async function initKokoro(){
     }
     stage = 'downloading Kokoro code';
     say('Step 1/3: downloading Kokoro code…');
-    const m = await withTimeout(import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.js'), KOKORO_TIMEOUTS.code, 'Downloading Kokoro code');
+    // Load a browser-compatible ESM build. The old jsDelivr dist file can
+    // leave Node bare imports (for example "path") unresolved in Safari.
+    let m = null;
+    const kokoroSources = [
+      'https://esm.sh/kokoro-js@1.2.1?bundle',
+      'https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm'
+    ];
+    const kokoroLoadErrors = [];
+    for (const source of kokoroSources) {
+      try {
+        say('Step 1/3: loading Kokoro browser module…');
+        const candidate = await withTimeout(import(source), KOKORO_TIMEOUTS.code, 'Downloading Kokoro code');
+        if (!candidate || !candidate.KokoroTTS || typeof candidate.KokoroTTS.from_pretrained !== 'function') {
+          throw new Error('This CDN build does not expose KokoroTTS.from_pretrained');
+        }
+        m = candidate;
+        break;
+      } catch (loadError) {
+        kokoroLoadErrors.push(source + ': ' + (loadError?.message || String(loadError)));
+      }
+    }
+    if (!m) throw new Error('Could not load a browser-ready Kokoro module. ' + kokoroLoadErrors.join(' | '));
     stage = 'downloading the voice model';
     say('Step 2/3: downloading the voice model (first time only)…');
     const files = {};
@@ -1338,21 +1351,14 @@ async function initKokoro(){
         else lastEvent = Date.now();
       }
     }), KOKORO_TIMEOUTS.model, 'Loading the Kokoro model');
-    if (!ios) {
-      stage = 'warming up';
-      say('Step 3/3: warming up the voice engine…');
-      await withTimeout(kokoroInstance.generate('Ready.', { voice: $('kokoroVoice').value, speed: 1 }), KOKORO_TIMEOUTS.warmup, 'Warm-up');
-    } else {
-      // Apple mobile WebKit is vulnerable to large WASM/JIT memory spikes.
-      // Do not run a throwaway inference after loading; the first real segment
-      // is the only inference we run, using the shared non-JSEP WASM runtime.
-      say('Step 3/3: iOS runtime prepared. Skipping warm-up to protect memory.');
-    }
+    stage = 'warming up';
+    say('Step 3/3: warming up the voice engine (the first run compiles WASM and can take a minute)…');
+    await withTimeout(kokoroInstance.generate('Ready.', { voice: $('kokoroVoice').value, speed: 1 }), KOKORO_TIMEOUTS.warmup, 'Warm-up');
     bar.value = 100;
-    say(ios ? 'Kokoro is ready (iOS single-thread WASM; first synthesis may take longer).' : 'Kokoro is ready.');
+    say('Kokoro is ready.');
     $('btnGenKokoro').disabled = false;
-    $('engineBadge').textContent = ios ? 'Kokoro Ready (WASM • Q4 • non-JSEP)' : `Kokoro Ready (${devicePref.toUpperCase()} • ${modelDtype.toUpperCase()})`;
-    setStatus(ios ? 'Kokoro loaded with shared iOS non-JSEP WASM runtime. English voices only.' : 'Kokoro loaded and warmed up. English voices only.');
+    $('engineBadge').textContent = ios ? 'Kokoro Ready (WASM • Q4)' : `Kokoro Ready (${devicePref.toUpperCase()} • ${modelDtype.toUpperCase()})`;
+    setStatus('Kokoro loaded and warmed up. English voices only.');
   } catch (e) {
     kokoroInstance = null;
     $('kokoroErrorBox').hidden = false;
