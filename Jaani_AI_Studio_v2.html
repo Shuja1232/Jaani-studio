@@ -278,6 +278,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" id="btnGenKokoro" onclick="generateKokoroAudio()" disabled>Generate Full Narration WAV</button>
     <button type="button" class="warn" id="btnStopKokoro" onclick="stopGeneratedAudio()">Stop Kokoro Audio</button>
     <progress id="kokoroProgress" max="100" value="0" hidden></progress>
+    <p id="kokoroProgressLabel" class="muted" aria-live="polite" hidden></p>
     <div id="kokoroErrorBox" class="notice" hidden></div>
   </div>
   <div id="devicePanel">
@@ -1030,6 +1031,9 @@ async function generateKokoroAudio(){
   if (!parts.length) return setStatus('Enter narration text.');
   $('btnGenKokoro').disabled = true;
   $('kokoroProgress').hidden = false;
+  $('kokoroProgress').value = 0;
+  $('kokoroProgressLabel').hidden = false;
+  $('kokoroProgressLabel').textContent = `Preparing narration (${parts.length} text segments)…`;
   try {
     let chunks = [], sr = 24000;
     for (let i = 0; i < parts.length; i++) {
@@ -1039,7 +1043,9 @@ async function generateKokoroAudio(){
       });
       sr = o.sampling_rate || sr;
       chunks.push(o.audio, new Float32Array(Math.floor(sr * 0.2)));
-      $('kokoroProgress').value = Math.round((i + 1) / parts.length * 100);
+      const pct = Math.round((i + 1) / parts.length * 100);
+      $('kokoroProgress').value = pct;
+      $('kokoroProgressLabel').textContent = `Generating narration: ${i + 1} of ${parts.length} segments (${pct}%)`; 
     }
     const all = new Float32Array(chunks.reduce((n, a) => n + a.length, 0));
     let p = 0;
@@ -1050,10 +1056,13 @@ async function generateKokoroAudio(){
       true
     );
     await saveProject(false);
+    $('kokoroProgress').value = 100;
+    $('kokoroProgressLabel').textContent = 'Narration generated and saved (100%).';
     setStatus('Narration generated and saved.');
   } catch (e) {
     $('kokoroErrorBox').hidden = false;
     $('kokoroErrorBox').textContent = e.message;
+    $('kokoroProgressLabel').textContent = 'Narration generation failed. See error above.';
     setStatus('Voice synthesis failed.');
   } finally {
     $('btnGenKokoro').disabled = false;
