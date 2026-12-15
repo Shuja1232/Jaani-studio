@@ -1235,7 +1235,7 @@ async function generateSceneImageApi(i){
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${imgKey}`
     },
-    body: JSON.stringify({ model, prompt, size: '1280x720' })
+    body: JSON.stringify({ model, prompt, size: '1536x1024' })
   });
   if (!res.ok) {
     const errTxt = await res.text().catch(() => '');
@@ -1260,15 +1260,27 @@ async function generateSceneImageApi(i){
 
 async function generateAllSceneImages(){
   if (!state.scenes.length) return setStatus('Create scenes first.');
-  for (let i = 0; i < state.scenes.length; i++) {
-    setStatus(`Processing scene visual ${i + 1}/${state.scenes.length}…`);
-    try {
-      await generateSceneImageApi(i);
-    } catch (e) {
-      setStatus(`Scene ${i + 1} visual skipped (${e.message}). Fallback card remains active.`);
+  const key = $('imgApiKey').value.trim() || (function(){ try { return localStorage.getItem(LS_IMG_KEY) || ''; } catch(e){ return ''; } })();
+  const base = $('imgBaseUrl').value.trim();
+  if (!key || !base) return setStatus('Add Image API URL and key in API Manager first. No images were generated.');
+  let success = 0, failed = 0;
+  const btn = document.querySelector('#sec-scenes button.blue');
+  if (btn) btn.disabled = true;
+  try {
+    for (let i = 0; i < state.scenes.length; i++) {
+      setStatus(`Generating scene image ${i + 1}/${state.scenes.length}…`);
+      try {
+        await generateSceneImageApi(i);
+        if (state.scenes[i].imgData) success++; else failed++;
+      } catch (e) {
+        failed++;
+        setStatus(`Scene ${i + 1} failed: ${e.message}`);
+      }
     }
+    setStatus(`Image generation finished: ${success} created, ${failed} failed.`);
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  setStatus('Scene visual step completed.');
 }
 
 function renderScenesUI(){
@@ -1402,36 +1414,32 @@ async function loadBgmAudio(e){
   }
 }
 
-function createOfflineSynthBuffer(audioCtx, mode, durationSec){
-  const sr = audioCtx.sampleRate || 44100;
-  const total = Math.max(1, Math.ceil(durationSec * sr));
-  const buf = audioCtx.createBuffer(2, total, sr);
-  const left = buf.getChannelData(0);
-  const right = buf.getChannelData(1);
-
-  for (let i = 0; i < total; i++) {
-    const t = i / sr;
-    const env = Math.min(1, t / 1.5) * Math.min(1, Math.max(0, (durationSec - t) / 1.5));
-    let sample = 0;
-    if (mode === 'synth-mystery') {
-      const pulse = 0.55 + 0.45 * Math.sin(2 * Math.PI * 1.25 * t);
-      sample = (
-        0.35 * Math.sin(2 * Math.PI * 73.42 * t) +
-        0.22 * Math.sin(2 * Math.PI * 110.0 * t + 0.4 * Math.sin(2 * Math.PI * 0.25 * t)) +
-        0.12 * Math.sin(2 * Math.PI * 146.83 * t)
-      ) * pulse * 0.35 * env;
-    } else {
-      sample = (
-        0.38 * Math.sin(2 * Math.PI * 65.41 * t) +
-        0.28 * Math.sin(2 * Math.PI * 98.00 * t + 0.2 * Math.sin(2 * Math.PI * 0.12 * t)) +
-        0.20 * Math.sin(2 * Math.PI * 146.83 * t) +
-        0.14 * Math.sin(2 * Math.PI * 196.00 * t)
-      ) * 0.28 * env;
-    }
-    left[i] = sample;
-    right[i] = sample * 0.94;
+function createSynthMusicNodes(audioCtx, destination, mode, volume){
+  const master = audioCtx.createGain();
+  master.gain.value = Math.max(0, Math.min(1, Number(volume) || 0));
+  master.connect(destination);
+  const nodes = [];
+  const frequencies = mode === 'synth-mystery' ? [73.42, 110, 146.83] : [65.41, 98, 146.83, 196];
+  frequencies.forEach((frequency, index) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = frequency;
+    gain.gain.value = (mode === 'synth-mystery' ? [0.12,0.075,0.04] : [0.11,0.08,0.055,0.035])[index];
+    osc.connect(gain).connect(master);
+    osc.start();
+    nodes.push(osc);
+  });
+  if (mode === 'synth-mystery') {
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 1.25;
+    lfoGain.gain.value = 0.035;
+    lfo.connect(lfoGain).connect(master.gain);
+    lfo.start();
+    nodes.push(lfo);
   }
-  return buf;
+  return { master, nodes };
 }
 
 /* -------------------- 7. THUMBNAIL & YOUTUBE METADATA -------------------- */
@@ -1640,189 +1648,143 @@ function drawFallbackCard(ctx, sceneIndex, sceneTitle, w, h){
 }
 
 async function renderDocumentaryVideo(){
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-    return setStatus('Video recording is not supported in this browser.');
-  }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return setStatus('Video recording is not supported in this browser. Try a supported desktop browser or export the Companion bundle.');
   const mime = supportedMime();
-  if (!mime) return setStatus('No supported MP4/WebM encoder found.');
+  if (!mime) return setStatus('This browser has no supported MP4/WebM MediaRecorder encoder.');
   if (!state.scenes.length) return setStatus('Create scenes first.');
-
   renderAborted = false;
   $('btnRender').disabled = true;
   $('btnCancelRender').hidden = false;
   $('renderProgress').hidden = false;
   $('renderProgress').value = 0;
-
   const [w, h] = $('exportRes').value.split('x').map(Number);
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
-  const fps = 30;
-  const stream = canvas.captureStream(fps);
+  if (!ctx) {
+    $('btnRender').disabled = false; $('btnCancelRender').hidden = true; $('renderProgress').hidden = true;
+    return setStatus('Could not create the video canvas in this browser.');
+  }
+  const fps = 30, stream = canvas.captureStream(fps);
   const transitionMode = $('sceneTransition').value || 'crossfade';
   const bgmMode = $('bgmMode').value || 'none';
   const bgmVol = Math.max(0, Math.min(100, Number($('bgmVolume').value) || 0)) / 100;
-
-  let audioCtx = null;
-  let dest = null;
-  let mediaStream = stream;
   const totalDuration = state.scenes.reduce((a, s) => a + Math.max(2, Number(s.duration) || 5), 0);
-
+  let audioCtx = null, mediaStream = stream, recorder = null, done = null, videos = [];
   try {
+    setStatus('Preloading scene visuals before recording…');
+    const images = await Promise.all(state.scenes.map(s => preloadImage(s.imgData)));
+    videos = await Promise.all(state.scenes.map(s => preloadVideoElement(s.videoDataUrl)));
+    if (renderAborted) throw new Error('Render cancelled.');
     if (state.audioBuffer || bgmMode !== 'none') {
       const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('AudioContext is unavailable in this browser.');
       audioCtx = new AC();
-      dest = audioCtx.createMediaStreamDestination();
-
+      await audioCtx.resume();
+      const dest = audioCtx.createMediaStreamDestination();
       if (state.audioBuffer) {
-        const src = audioCtx.createBufferSource();
-        src.buffer = state.audioBuffer;
-        src.connect(dest);
-        src.start(0);
+        const narrationSource = audioCtx.createBufferSource();
+        narrationSource.buffer = state.audioBuffer;
+        narrationSource.connect(dest);
+        narrationSource.start();
       }
-
       if (bgmMode === 'upload' && state.bgmDataUrl) {
         const rawArr = await (await fetch(state.bgmDataUrl)).arrayBuffer();
         const decodedBgm = await audioCtx.decodeAudioData(rawArr);
-        const bSrc = audioCtx.createBufferSource();
-        bSrc.buffer = decodedBgm;
-        bSrc.loop = true;
-        const gain = audioCtx.createGain();
-        gain.gain.value = bgmVol;
-        bSrc.connect(gain).connect(dest);
-        bSrc.start(0);
+        const bgmSource = audioCtx.createBufferSource();
+        const bgmGain = audioCtx.createGain();
+        bgmSource.buffer = decodedBgm; bgmSource.loop = true; bgmGain.gain.value = bgmVol;
+        bgmSource.connect(bgmGain).connect(dest); bgmSource.start();
       } else if (bgmMode === 'synth-space' || bgmMode === 'synth-mystery') {
-        const synthBuf = createOfflineSynthBuffer(audioCtx, bgmMode, totalDuration + 1);
-        const sSrc = audioCtx.createBufferSource();
-        sSrc.buffer = synthBuf;
-        const gain = audioCtx.createGain();
-        gain.gain.value = bgmVol;
-        sSrc.connect(gain).connect(dest);
-        sSrc.start(0);
+        createSynthMusicNodes(audioCtx, dest, bgmMode, bgmVol);
       }
-
-      dest.stream.getAudioTracks().forEach(t => mediaStream.addTrack(t));
+      dest.stream.getAudioTracks().forEach(track => mediaStream.addTrack(track));
     }
-
-    const rec = new MediaRecorder(mediaStream, {
-      mimeType: mime,
-      videoBitsPerSecond: Math.min(8000000, w * h * 4)
-    });
-    activeRecorder = rec;
+    recorder = new MediaRecorder(mediaStream, { mimeType: mime, videoBitsPerSecond: Math.min(8000000, w * h * 4) });
+    activeRecorder = recorder;
     const chunks = [];
-    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    const done = new Promise((resolve, reject) => {
-      rec.onstop = () => resolve();
-      rec.onerror = e => reject(e.error || new Error('Recorder error'));
-    });
-    rec.start(1000);
-
-    const images = await Promise.all(state.scenes.map(s => preloadImage(s.imgData)));
-    const videos = await Promise.all(state.scenes.map(s => preloadVideoElement(s.videoDataUrl)));
-    for (const v of videos) {
-      if (v) { try { await v.play(); } catch (e) {} }
-    }
-
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    done = new Promise((resolve, reject) => { recorder.onstop = resolve; recorder.onerror = e => reject(e.error || new Error('Recorder error')); });
+    recorder.start(1000);
     const activeSubs = state.subtitles && state.subtitles.length ? state.subtitles : parseCurrentSRT();
     let elapsed = 0;
-
+    const transitionSeconds = 0.55;
     for (let i = 0; i < state.scenes.length && !renderAborted; i++) {
-      const s = state.scenes[i];
-      const d = Math.max(2, Number(s.duration) || 5);
-      const frames = Math.ceil(d * fps);
-      const im = images[i];
-      const vid = videos[i];
-      const motion = s.motion || (i % 2 ? 'pan-right' : 'zoom-in');
-
-      for (let f = 0; f < frames; f++) {
+      const scene = state.scenes[i], duration = Math.max(2, Number(scene.duration) || 5);
+      const frames = Math.ceil(duration * fps), currentImage = images[i], currentVideo = videos[i];
+      const motion = scene.motion || (i % 2 ? 'pan-right' : 'zoom-in');
+      if (currentVideo) { try { currentVideo.currentTime = 0; await currentVideo.play(); } catch(e) {} }
+      const previousScene = i > 0 ? state.scenes[i - 1] : null;
+      const previousImage = i > 0 ? images[i - 1] : null;
+      const previousVideo = i > 0 ? videos[i - 1] : null;
+      if (previousVideo) previousVideo.pause();
+      for (let frame = 0; frame < frames; frame++) {
         if (renderAborted) break;
-        const p = f / Math.max(1, frames - 1);
-        const currentT = elapsed + p * d;
-
-        ctx.fillStyle = '#07101e';
-        ctx.fillRect(0, 0, w, h);
-
-        if (vid) {
-          drawVisualWithMotion(ctx, vid, true, motion, p, w, h);
-        } else if (im) {
-          drawVisualWithMotion(ctx, im, false, motion, p, w, h);
-        } else {
-          drawFallbackCard(ctx, i, s.title, w, h);
+        const p = frame / Math.max(1, frames - 1), currentTime = elapsed + p * duration;
+        ctx.fillStyle = '#07101e'; ctx.fillRect(0, 0, w, h);
+        const fade = transitionMode === 'crossfade' && i > 0 ? Math.min(1, (frame / fps) / transitionSeconds) : 1;
+        if (fade < 1 && previousScene) {
+          ctx.globalAlpha = 1 - fade;
+          if (previousVideo) drawVisualWithMotion(ctx, previousVideo, true, previousScene.motion || 'static', 1, w, h);
+          else if (previousImage) drawVisualWithMotion(ctx, previousImage, false, previousScene.motion || 'static', 1, w, h);
+          else drawFallbackCard(ctx, i - 1, previousScene.title, w, h);
         }
-
+        ctx.globalAlpha = fade;
+        if (currentVideo) drawVisualWithMotion(ctx, currentVideo, true, motion, p, w, h);
+        else if (currentImage) drawVisualWithMotion(ctx, currentImage, false, motion, p, w, h);
+        else drawFallbackCard(ctx, i, scene.title, w, h);
+        ctx.globalAlpha = 1;
         if (transitionMode === 'dip-black') {
-          const edgeFade = Math.min(p / 0.12, (1 - p) / 0.12, 1);
-          if (edgeFade < 1) {
-            ctx.fillStyle = `rgba(0, 0, 0, ${(1 - Math.max(0, edgeFade)) * 0.85})`;
-            ctx.fillRect(0, 0, w, h);
-          }
-        } else if (transitionMode === 'crossfade' && p < 0.12) {
-          ctx.fillStyle = `rgba(7, 16, 30, ${(1 - p / 0.12) * 0.45})`;
-          ctx.fillRect(0, 0, w, h);
+          const edge = Math.min(1, (frame / fps) / transitionSeconds, ((frames - 1 - frame) / fps) / transitionSeconds);
+          const opacity = 1 - Math.max(0, edge);
+          if (opacity > 0) { ctx.fillStyle = `rgba(0,0,0,${opacity})`; ctx.fillRect(0, 0, w, h); }
         }
-
-        ctx.fillStyle = 'rgba(0,0,0,.55)';
-        ctx.fillRect(0, h * 0.63, w, h * 0.37);
-
-        ctx.fillStyle = '#65d6b2';
-        ctx.font = `bold ${Math.round(Math.min(w, h) * 0.032)}px system-ui`;
-        ctx.fillText(s.title || `Scene ${i + 1}`, w * 0.055, h * 0.72);
-
-        ctx.fillStyle = '#fff';
-        ctx.font = `${Math.round(Math.min(w, h) * 0.026)}px system-ui`;
-        const lines = wrapCanvasText(ctx, s.narration, w * 0.88, Math.round(Math.min(w, h) * 0.034), 3);
-        lines.forEach((l, j) => ctx.fillText(l, w * 0.055, h * 0.78 + j * Math.round(Math.min(w, h) * 0.038)));
-
+        ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, h * 0.63, w, h * 0.37);
+        ctx.fillStyle = '#65d6b2'; ctx.font = `bold ${Math.round(Math.min(w, h) * 0.032)}px system-ui`;
+        ctx.fillText(scene.title || `Scene ${i + 1}`, w * 0.055, h * 0.72);
+        ctx.fillStyle = '#fff'; ctx.font = `${Math.round(Math.min(w, h) * 0.026)}px system-ui`;
+        const narrationLines = wrapCanvasText(ctx, scene.narration, w * 0.88, Math.round(Math.min(w, h) * 0.034), 3);
+        narrationLines.forEach((line, j) => ctx.fillText(line, w * 0.055, h * 0.78 + j * Math.round(Math.min(w, h) * 0.038)));
         if ($('burnSubs').value === 'yes') {
-          const caps = activeSubs.filter(c => currentT >= c.start && currentT <= c.end);
-          if (caps.length) {
-            ctx.font = `bold ${Math.round(Math.min(w, h) * 0.032)}px system-ui`;
-            const line = caps[0].text;
-            ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(0,0,0,.78)';
-            ctx.fillRect(w * 0.06, h * 0.885, w * 0.88, h * 0.075);
+          const caption = activeSubs.find(c => currentTime >= c.start && currentTime < c.end);
+          if (caption) {
+            const fontSize = Math.round(Math.min(w, h) * 0.029);
+            ctx.font = `bold ${fontSize}px system-ui`;
+            const captionLines = wrapCanvasText(ctx, caption.text, w * 0.82, fontSize * 1.25, 2);
+            const lineHeight = fontSize * 1.25, boxHeight = Math.max(h * 0.075, captionLines.length * lineHeight + 22);
+            ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(0,0,0,.82)';
+            ctx.fillRect(w * 0.06, h * 0.91 - boxHeight, w * 0.88, boxHeight);
             ctx.fillStyle = '#fff';
-            ctx.fillText(line.slice(0, 110), w / 2, h * 0.932, w * 0.84);
+            captionLines.forEach((line, j) => ctx.fillText(line, w / 2, h * 0.91 - boxHeight + 14 + (j + 1) * lineHeight, w * 0.84));
             ctx.textAlign = 'left';
           }
         }
-
-        $('renderProgress').value = Math.round(currentT / Math.max(1, totalDuration) * 100);
-        await new Promise(r => setTimeout(r, 1000 / fps));
+        $('renderProgress').value = Math.min(100, Math.round(currentTime / Math.max(1, totalDuration) * 100));
+        await new Promise(resolve => setTimeout(resolve, 1000 / fps));
       }
-      elapsed += d;
+      elapsed += duration;
+      if (currentVideo) currentVideo.pause();
     }
-
-    for (const v of videos) {
-      if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }
-    }
-
-    if (rec.state !== 'inactive') rec.stop();
+    videos.forEach(video => { if (video) { try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {} } });
+    if (recorder.state !== 'inactive') recorder.stop();
     await done;
-    if (renderAborted) return setStatus('Render cancelled.');
+    if (renderAborted) { setStatus('Render cancelled. No completed video was saved.'); return; }
     if (!chunks.length) throw new Error('No video data was recorded.');
-
     state.videoBlob = new Blob(chunks, { type: mime });
-    state.videoMime = mime;
-    state.videoExt = mime.includes('mp4') ? 'mp4' : 'webm';
+    state.videoMime = mime; state.videoExt = mime.includes('mp4') ? 'mp4' : 'webm';
     if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
     state.videoUrl = URL.createObjectURL(state.videoBlob);
-    $('videoPreview').src = state.videoUrl;
-    $('videoOutWrap').hidden = false;
+    $('videoPreview').src = state.videoUrl; $('videoOutWrap').hidden = false;
     setStatus(`Video render complete (${state.videoExt.toUpperCase()} • ${$('exportRes').value}).`);
-  } catch (e) {
-    if (activeRecorder && activeRecorder.state !== 'inactive') {
-      try { activeRecorder.stop(); } catch (err) {}
-    }
+  } catch(e) {
+    if (recorder && recorder.state !== 'inactive') { try { recorder.stop(); if (done) await done; } catch(stopError) {} }
     setStatus('Video export failed: ' + e.message);
   } finally {
-    mediaStream.getTracks().forEach(t => t.stop());
+    videos.forEach(video => { if (video) { try { video.pause(); video.removeAttribute('src'); video.load(); } catch(e) {} } });
+    mediaStream.getTracks().forEach(track => track.stop());
     if (audioCtx) await audioCtx.close().catch(() => {});
     activeRecorder = null;
-    $('btnRender').disabled = false;
-    $('btnCancelRender').hidden = true;
-    $('renderProgress').hidden = true;
+    $('btnRender').disabled = false; $('btnCancelRender').hidden = true; $('renderProgress').hidden = true;
   }
 }
 
