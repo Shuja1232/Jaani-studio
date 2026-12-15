@@ -948,6 +948,23 @@ async function initKokoro(){
     $('kokoroProgress').hidden = false;
     $('kokoroErrorBox').hidden = true;
     const devicePref = isIOSDevice() ? 'wasm' : (navigator.gpu ? 'webgpu' : 'wasm');
+    // Configure the same ONNX Runtime Web version used by Transformers.js 3.5.1.
+    // iOS Safari/WebKit can stall with the JSEP WASM build; use the matching
+    // non-JSEP SIMD runtime instead. Keep this before Kokoro creates its session.
+    if (isIOSDevice()) {
+      const transformers = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.js');
+      const ortWasmBase = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/';
+      if (transformers.env?.backends?.onnx?.wasm) {
+        transformers.env.backends.onnx.wasm.numThreads = 1;
+        transformers.env.backends.onnx.wasm.proxy = false;
+        transformers.env.backends.onnx.wasm.wasmPaths = {
+          mjs: ortWasmBase + 'ort-wasm-simd-threaded.mjs',
+          wasm: ortWasmBase + 'ort-wasm-simd-threaded.wasm'
+        };
+      } else {
+        throw new Error('Could not configure the iOS ONNX Runtime WASM backend.');
+      }
+    }
     const m = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
     // iOS Safari has a much tighter WebAssembly memory budget than desktop browsers.
     // q4 reduces the model's working memory; desktop keeps the higher-quality q8 profile.
