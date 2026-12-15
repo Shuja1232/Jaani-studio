@@ -316,7 +316,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 
 <section class="card" id="sec-voice">
   <h2>3. Voice Studio <span class="pill" id="engineBadge">Checking runtime…</span></h2>
-  <div class="notice">Kokoro neural TTS uses WASM/WebGPU when available. Device SpeechSynthesis is a live preview only. You can also upload a narration audio file (.WAV / .MP3 / .M4A) or generate narration in the Companion notebook via <code>edge-tts</code>.</div>
+  <div class="notice"><strong>Voice guide:</strong> English international: <code>en-US-GuyNeural</code> or <code>en-GB-RyanNeural</code>. Urdu: <code>ur-PK-UzmaNeural</code> or <code>ur-PK-AsadNeural</code>. Select the matching script before generating each MP3. Kokoro neural TTS uses WASM/WebGPU when available. Device SpeechSynthesis is a live preview only. You can also upload a narration audio file (.WAV / .MP3 / .M4A) or generate narration in the Companion notebook via <code>edge-tts</code>.</div>
   <label>Voice Engine</label>
   <select id="voiceEngine" onchange="toggleEngineUI()">
     <option value="colab" selected>Colab Voice Notebook + Upload (recommended on iPad)</option>
@@ -1154,7 +1154,7 @@ async function generateAiDocumentaryScript(){
     const langMap = { en: 'English', ur: 'Urdu', hi: 'Hindi' };
     const langLabel = langMap[$('scriptLang').value] || 'English';
     const notesText = state.researchNotes.map(n => `- ${n.title}: ${n.extract}`).join('\n') || 'None provided.';
-    const prompt = `You are a documentary producer. Create a factual, engaging script about "${t}" in ${langLabel}.
+    const prompt = `You are an international documentary producer. Create a factual, engaging script about "${t}" in ${langLabel}.
 Style: ${$('tone').value}. Target length: ${$('length').value}.
 Reference notes:
 ${notesText}
