@@ -949,14 +949,17 @@ async function initKokoro(){
     $('kokoroErrorBox').hidden = true;
     const devicePref = isIOSDevice() ? 'wasm' : (navigator.gpu ? 'webgpu' : 'wasm');
     const m = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
+    // iOS Safari has a much tighter WebAssembly memory budget than desktop browsers.
+    // q4 reduces the model's working memory; desktop keeps the higher-quality q8 profile.
+    const modelDtype = isIOSDevice() ? 'q4' : 'q8';
     kokoroInstance = await m.KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-ONNX', {
-      dtype: 'q8',
+      dtype: modelDtype,
       device: devicePref
     });
     $('btnGenKokoro').disabled = false;
     $('kokoroProgress').value = 100;
-    $('engineBadge').textContent = `Kokoro Ready (${devicePref.toUpperCase()})`;
-    setStatus(`Kokoro loaded using ${devicePref.toUpperCase()}.`);
+    $('engineBadge').textContent = `Kokoro Ready (${devicePref.toUpperCase()} • ${modelDtype.toUpperCase()})`;
+    setStatus(`Kokoro loaded using ${devicePref.toUpperCase()} with ${modelDtype.toUpperCase()} memory profile.`);
   } catch (e) {
     $('kokoroErrorBox').hidden = false;
     $('kokoroErrorBox').textContent = 'Kokoro failed to load: ' + e.message;
@@ -1029,13 +1032,15 @@ async function generateKokoroAudio(){
   if (!kokoroInstance) return setStatus('Load Kokoro first.');
   const rawParts = $('voiceText').value.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
   if (!rawParts.length) return setStatus('Enter narration text.');
-  // Keep each inference request short so WASM devices do not stall on long paragraphs.
+  // Keep iOS inference requests especially small to reduce peak WASM memory per run.
+  const maxChunkChars = isIOSDevice() ? 100 : 220;
+  const minChunkChars = isIOSDevice() ? 45 : 80;
   const parts = [];
   for (const sentence of rawParts) {
     let rest = sentence.trim();
-    while (rest.length > 220) {
-      let cut = rest.lastIndexOf(' ', 220);
-      if (cut < 80) cut = 220;
+    while (rest.length > maxChunkChars) {
+      let cut = rest.lastIndexOf(' ', maxChunkChars);
+      if (cut < minChunkChars) cut = maxChunkChars;
       parts.push(rest.slice(0, cut).trim());
       rest = rest.slice(cut).trim();
     }
