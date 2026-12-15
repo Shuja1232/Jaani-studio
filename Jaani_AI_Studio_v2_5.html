@@ -297,7 +297,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 <section class="card" id="sec-script">
-  <h2>2. Original Script Workspace <span class="pill" id="scriptStats">0 words</span></h2>
+  <h2>2. Bilingual Script Workspace <span class="pill" id="scriptStats">0 words</span></h2>
   <p class="muted">Generate an AI documentary script with scene narration and visual prompts via your configured LLM API, or build a local draft and edit it directly.</p>
   <textarea id="script" placeholder="Your documentary script will appear here…" oninput="onScriptChange()"></textarea>
   <button type="button" class="blue" id="btnAiScript" onclick="generateAiDocumentaryScript()">✨ Generate AI Script &amp; Scenes</button>
@@ -305,6 +305,13 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <button type="button" class="blue" onclick="syncAllFromScript()">Sync to Voice, Scenes, Subs &amp; SEO</button>
   <button type="button" class="secondary" onclick="cleanScriptMarkers()">Strip [TAGS]</button>
   <button type="button" class="secondary" onclick="copyText('script')">Copy script</button>
+
+<h3>Urdu companion edition</h3>
+<p class="muted">Create a separate Urdu narration track while keeping the English master unchanged.</p>
+<button type="button" class="blue" id="btnUrduAdapt" onclick="generateUrduCompanionScript()">Create Urdu companion script</button>
+<button type="button" class="secondary" onclick="useUrduForVoice()">Use Urdu for voice</button>
+<button type="button" class="secondary" onclick="useEnglishForVoice()">Use English for voice</button>
+<textarea id="urduCompanionScript" placeholder="Urdu adaptation will appear here…" oninput="scheduleSave()"></textarea>
 </section>
 
 <section class="card" id="sec-voice">
@@ -1218,6 +1225,29 @@ Return ONLY valid JSON with this structure:
   }
 }
 
+async function generateUrduCompanionScript(){
+ const source = stripTags($("script").value);
+ if (!source) return setStatus("Generate or paste the English master script first.");
+ const btn = $("btnUrduAdapt"); btn.disabled = true;
+ try {
+  const prompt = "Adapt this documentary into natural Pakistani Urdu written in Urdu script. Never use Hindi or Roman Urdu. Preserve facts, names, scene headings and meaning. Add no new facts. Return only the Urdu script.\n\n" + source;
+  const result = await callLlmChat(prompt, false);
+  $("urduCompanionScript").value = String(result || "").trim();
+  if (!$("urduCompanionScript").value) throw new Error("Empty Urdu result.");
+  setStatus("Urdu companion edition created."); await saveProject(false);
+ } catch(e) { setStatus("Urdu adaptation failed: " + e.message); }
+ finally { btn.disabled = false; }
+}
+function useUrduForVoice(){
+ const t = $("urduCompanionScript").value.trim();
+ if (!t) return setStatus("Create the Urdu companion script first.");
+ $("voiceText").value = t; $("scriptLang").value = "ur"; scheduleSave();
+}
+function useEnglishForVoice(){
+ const t = $("script").value.trim();
+ if (!t) return setStatus("English master script is empty.");
+ $("voiceText").value = stripTags(t); $("scriptLang").value = "en"; scheduleSave();
+}
 function stripTags(s){
   return String(s).replace(/^\[.*?\]\s*$/gm, '').replace(/\[[^\]]+\]/g, '').replace(/\n{3,}/g, '\n\n').trim();
 }
@@ -2450,7 +2480,7 @@ async function dbDelete(k){
 function buildProjectPayload(){
   const ids = [
     'llmProvider', 'llmModel', 'customBaseUrl', 'imgBaseUrl', 'imgModel',
-    'topic', 'refUrl', 'length', 'tone', 'scriptLang', 'script',
+    'topic', 'refUrl', 'length', 'tone', 'scriptLang', 'script', 'urduCompanionScript',
     'voiceEngine', 'kokoroVoice', 'kokoroSpeed', 'voice', 'rate', 'voiceText',
     'gemVoice', 'gemModel', 'gemStyle', 'trendSource', 'trendRegion', 'trendCat',
     'srtBox', 'bgmMode', 'bgmVolume', 'sceneTransition',
