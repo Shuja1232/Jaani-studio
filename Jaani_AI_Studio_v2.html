@@ -1027,8 +1027,20 @@ async function applyAudioDataUrl(data, label = 'narration.wav', sync = false){
 }
 async function generateKokoroAudio(){
   if (!kokoroInstance) return setStatus('Load Kokoro first.');
-  const parts = $('voiceText').value.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
-  if (!parts.length) return setStatus('Enter narration text.');
+  const rawParts = $('voiceText').value.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+  if (!rawParts.length) return setStatus('Enter narration text.');
+  // Keep each inference request short so WASM devices do not stall on long paragraphs.
+  const parts = [];
+  for (const sentence of rawParts) {
+    let rest = sentence.trim();
+    while (rest.length > 220) {
+      let cut = rest.lastIndexOf(' ', 220);
+      if (cut < 80) cut = 220;
+      parts.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) parts.push(rest);
+  }
   $('btnGenKokoro').disabled = true;
   $('kokoroProgress').hidden = false;
   $('kokoroProgress').value = 0;
@@ -1037,6 +1049,7 @@ async function generateKokoroAudio(){
   try {
     let chunks = [], sr = 24000;
     for (let i = 0; i < parts.length; i++) {
+      $('kokoroProgressLabel').textContent = `Generating narration: starting segment ${i + 1} of ${parts.length}…`;
       const o = await kokoroInstance.generate(parts[i], {
         voice: $('kokoroVoice').value,
         speed: Number($('kokoroSpeed').value)
