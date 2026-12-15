@@ -975,8 +975,8 @@ async function initKokoro(){
     });
     $('btnGenKokoro').disabled = false;
     $('kokoroProgress').value = 100;
-    $('engineBadge').textContent = `Kokoro Ready (${devicePref.toUpperCase()} • ${modelDtype.toUpperCase()})`;
-    setStatus(`Kokoro loaded using ${devicePref.toUpperCase()} with ${modelDtype.toUpperCase()} memory profile.`);
+    $('engineBadge').textContent = isIOSDevice() ? 'Kokoro Ready (WASM • Q4 • SIMD)' : `Kokoro Ready (${devicePref.toUpperCase()} • ${modelDtype.toUpperCase()})`;
+    setStatus(isIOSDevice() ? 'Kokoro loaded with iOS Q4 + non-JSEP SIMD WASM configuration.' : `Kokoro loaded using ${devicePref.toUpperCase()} with ${modelDtype.toUpperCase()} memory profile.`);
   } catch (e) {
     $('kokoroErrorBox').hidden = false;
     $('kokoroErrorBox').textContent = 'Kokoro failed to load: ' + e.message;
