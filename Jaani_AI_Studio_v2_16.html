@@ -1220,7 +1220,7 @@ async function buildThumbnailFromInspiration(){
   const v=thumbInspirationItem;
   const subject=$('topic').value.trim() || v.title || 'Mosasaurus documentary';
   const imgKey=getKey('imgApiKey',LS_IMG_KEY);
-  const baseUrl=$('imgBaseUrl').value.trim().replace(/\\/+$/,'');
+    const baseUrl=$('imgBaseUrl').value.trim().replace(/\/+$/,'');
   const model=$('imgModel').value.trim() || 'gpt-image-1';
   if(!imgKey || !baseUrl){
     box.textContent='Image generation is not configured yet. In Section 0, add an Image API Base URL and Image API Key. Your LLM/YouTube key alone cannot generate the thumbnail image.';
@@ -1234,7 +1234,7 @@ async function buildThumbnailFromInspiration(){
     const prompt='You are a YouTube documentary packaging editor. Create a DISTINCT original package based on the subject and broad appeal of the reference, not a copy.\\nSUBJECT: '+subject+'\\nREFERENCE TITLE (inspiration only): '+v.title+'\\nREFERENCE CHANNEL: '+(v.channel||'')+'\\nReturn ONLY valid JSON with keys: title, hook, badge, palette, image_prompt, description, tags. title must preserve the factual subject but be reworded, curiosity-driven, and not copy the reference title. hook must be 3-5 short words, different from reference wording. badge 1-3 words. palette one of cosmos, amber, emerald. image_prompt must describe a photorealistic cinematic 16:9 documentary thumbnail with one clear focal subject, dramatic lighting, strong contrast, no text, no logos, no watermark; use a fresh composition unlike the reference. description should be a short original YouTube description. tags should be a comma-separated string. Do not invent scientific facts.';
     const raw=await callLlmChat(prompt,true);
     let pack;
-    try{pack=JSON.parse(raw.replace(/^\x60\x60\x60(?:json)?\\s*/i,'').replace(/\\s*\x60\x60\x60$/,''));}
+    try{pack=JSON.parse(raw.replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,''));}
     catch(e){const x=raw.indexOf('{'),y=raw.lastIndexOf('}');if(x<0||y<=x)throw new Error('AI did not return valid thumbnail package JSON. '+raw.slice(0,180));pack=JSON.parse(raw.slice(x,y+1));}
     if(!pack.image_prompt || !pack.hook || !pack.title)throw new Error('AI package is missing the title, hook, or image prompt. Try again.');
     $('thumbHook').value=String(pack.hook).toUpperCase().slice(0,80);
