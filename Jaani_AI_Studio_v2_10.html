@@ -931,7 +931,42 @@ async function trendYouTube(key){
     throw new Error(`HTTP ${r.status}: ${m}`);
   }
   const j = await r.json();
-  return (j.items || []).map(v => ({
+  const chartItems = j.items || [];
+  if (cat && /^\\d+$/.test(cat) && chartItems.length < 5) {
+    const fallbackQueries = {
+      '28':'science technology artificial intelligence computing',
+      '27':'education learning science explainers tutorials courses',
+      '24':'film entertainment movie reviews',
+      '25':'latest news current events',
+      '22':'people culture society',
+      '20':'gaming video games',
+      '10':'music',
+      '17':'sports',
+      '26':'how to tutorials lifestyle',
+      '1':'film animation'
+    };
+    const fallbackQ = fallbackQueries[cat];
+    if (fallbackQ) {
+      const lang = ({PK:'ur',US:'en',IN:'hi',GB:'en',AE:'ar',SA:'ar',CA:'en',AU:'en',DE:'de'})[region] || 'en';
+      const params = {part:'snippet',type:'video',q:fallbackQ,videoCategoryId:cat,order:'viewCount',maxResults:'25',regionCode:region,relevanceLanguage:lang,publishedAfter:new Date(Date.now()-90*86400000).toISOString(),safeSearch:'moderate',key};
+      const sr=await fetchWithTimeout('https://www.googleapis.com/youtube/v3/search?'+new URLSearchParams(params),{},20000);
+      const sj=await sr.json().catch(()=>({}));
+      if(sr.ok && (sj.items||[]).length) {
+        const ids=sj.items.map(x=>x.id?.videoId).filter(Boolean);
+        const dr=await fetchWithTimeout('https://www.googleapis.com/youtube/v3/videos?'+new URLSearchParams({part:'snippet,statistics',id:ids.join(','),key}),{},20000);
+        const dj=await dr.json().catch(()=>({}));
+        if(dr.ok) {
+          const byId=new Map((dj.items||[]).map(v=>[v.id,v]));
+          return ids.map(id=>{
+            const v=byId.get(id), fallback=sj.items.find(x=>x.id?.videoId===id)?.snippet||{};
+            const sn=v?.snippet||fallback, st=v?.statistics||{};
+            return {source:'YouTube Category Search ('+cat+')',id,title:sn.title||'',channel:sn.channelTitle||'',channelId:sn.channelId||'',publishedAt:sn.publishedAt||'',thumbnail:sn.thumbnails?.high?.url||sn.thumbnails?.medium?.url||sn.thumbnails?.default?.url||'',views:Number(st.viewCount||0),likes:Number(st.likeCount||0),comments:Number(st.commentCount||0),url:'https://www.youtube.com/watch?v='+id};
+          }).filter(v=>v.title);
+        }
+      }
+    }
+  }
+  return chartItems.map(v => ({
     source: 'YouTube', id: v.id, title: v.snippet?.title || '', channel: v.snippet?.channelTitle || '',
     channelId: v.snippet?.channelId || '', publishedAt: v.snippet?.publishedAt || '',
     thumbnail: v.snippet?.thumbnails?.high?.url || v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || '',
