@@ -932,7 +932,7 @@ async function trendYouTube(key){
   }
   const j = await r.json();
   const chartItems = j.items || [];
-  if (cat && /^\\d+$/.test(cat) && chartItems.length < 5) {
+  if (cat && /^\d+$/.test(cat) && chartItems.length < 5) {
     const fallbackQueries = {
       '28':'science technology artificial intelligence computing',
       '27':'education learning science explainers tutorials courses',
