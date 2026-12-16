@@ -220,7 +220,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 
 <section class="card" id="sec-trend">
   <h2>Trending Topics <span class="pill ok">v2.7</span></h2>
-  <div class="notice"><strong>How filters work:</strong> Country selects the YouTube region and the matching Wikipedia language project (Pakistan → Urdu Wikipedia, USA/UK → English, India → Hindi, UAE/Saudi → Arabic, Germany → German). Wikipedia categories use topic search, not country-level pageview rankings. YouTube uses its official category IDs; the extra categories (Space, History, Mysteries, Business, Health) apply to Wikipedia search only. Results are refreshed from the selected source; AI ideas are generated separately.</div>
+  <div class="notice"><strong>How filters work:</strong> Country selects the YouTube region. Wikipedia language follows the country by default, but you can override it (for example, Pakistan + English Wikipedia for international topics). Wikipedia categories use topic search, not country-level pageview rankings. YouTube uses its official category IDs; the extra categories (Space, History, Mysteries, Business, Health) apply to Wikipedia search only. Results are refreshed from the selected source; AI ideas are generated separately.</div>
   <div class="row">
     <div>
       <label>Source</label>
@@ -236,6 +236,13 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
         <option value="PK" selected>Pakistan</option><option value="US">USA</option><option value="IN">India</option>
         <option value="GB">UK</option><option value="AE">UAE</option><option value="SA">Saudi Arabia</option>
         <option value="CA">Canada</option><option value="AU">Australia</option><option value="DE">Germany</option>
+      </select>
+    </div>
+    <div>
+      <label>Wikipedia language</label>
+      <select id="trendWikiLang" onchange="scheduleSave()">
+        <option value="auto" selected>Auto (follows country)</option><option value="en">English</option>
+        <option value="ur">Urdu</option><option value="hi">Hindi</option><option value="ar">Arabic</option><option value="de">German</option>
       </select>
     </div>
     <div>
@@ -847,7 +854,8 @@ async function trendYouTube(key){
     views: Number(v.statistics?.viewCount || 0), url: 'https://www.youtube.com/watch?v=' + v.id
   }));
 }
-function trendWikiProject(region){
+function trendWikiProject(region, override='auto'){
+  if (override && override !== 'auto') return override;
   return ({PK:'ur',US:'en',GB:'en',CA:'en',AU:'en',IN:'hi',AE:'ar',SA:'ar',DE:'de'})[region] || 'en';
 }
 function trendCategoryQuery(value, lang='en'){
@@ -890,7 +898,7 @@ function trendCategoryQuery(value, lang='en'){
 }
 async function trendWikipedia(){
   const region = $('trendRegion').value || 'PK';
-  const lang = trendWikiProject(region);
+  const lang = trendWikiProject(region, $('trendWikiLang').value);
   const category = $('trendCat').value;
   const base = 'https://' + lang + '.wikipedia.org';
   if (category) {
@@ -2594,7 +2602,7 @@ function buildProjectPayload(){
     'llmProvider', 'llmModel', 'customBaseUrl', 'imgBaseUrl', 'imgModel',
     'topic', 'refUrl', 'length', 'tone', 'scriptLang', 'script', 'urduCompanionScript',
     'voiceEngine', 'kokoroVoice', 'kokoroSpeed', 'voice', 'rate', 'voiceText',
-    'gemVoice', 'gemModel', 'gemStyle', 'trendSource', 'trendRegion', 'trendCat',
+    'gemVoice', 'gemModel', 'gemStyle', 'trendSource', 'trendRegion', 'trendWikiLang', 'trendCat',
     'srtBox', 'bgmMode', 'bgmVolume', 'sceneTransition',
     'thumbHook', 'thumbSub', 'thumbTheme', 'ytTitle', 'ytDesc', 'ytTags',
     'exportRes', 'burnSubs'
