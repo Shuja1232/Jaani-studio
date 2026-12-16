@@ -850,7 +850,25 @@ async function trendYouTube(key){
 function trendWikiProject(region){
   return ({PK:'ur',US:'en',GB:'en',CA:'en',AU:'en',IN:'hi',AE:'ar',SA:'ar',DE:'de'})[region] || 'en';
 }
-function trendCategoryQuery(value){
+function trendCategoryQuery(value, lang='en'){
+  const urdu = {
+    '28':'سائنس ٹیکنالوجی کمپیوٹر مصنوعی ذہانت',
+    '27':'تعلیم تحقیق یونیورسٹی',
+    '24':'فلم ٹیلی وژن تفریح',
+    '25':'خبریں سیاست عالمی واقعات',
+    '22':'ثقافت معاشرہ لوگ',
+    '20':'ویڈیو گیمز گیمنگ',
+    '10':'موسیقی گلوکار',
+    '17':'کھیل کرکٹ فٹ بال',
+    '26':'طرز زندگی طریقے',
+    '1':'فلم اینیمیشن کارٹون',
+    'space':'خلاء فلکیات سیارے',
+    'history':'تاریخ قدیم تہذیب',
+    'mystery':'پراسرار واقعات آثار قدیمہ',
+    'business':'کاروبار معیشت کمپنیاں',
+    'health':'صحت سائنس طب حیاتیات'
+  };
+  if (lang === 'ur' && urdu[value]) return urdu[value];
   const queries = {
     '28':'science technology computing artificial intelligence',
     '27':'education learning university research',
@@ -876,7 +894,7 @@ async function trendWikipedia(){
   const category = $('trendCat').value;
   const base = 'https://' + lang + '.wikipedia.org';
   if (category) {
-    const q = trendCategoryQuery(category);
+    const q = trendCategoryQuery(category, lang);
     const url = base + '/w/api.php?' + new URLSearchParams({
       action:'query',list:'search',srsearch:q,srlimit:'25',format:'json',origin:'*'
     });
@@ -1749,6 +1767,12 @@ async function clearSavedAudio(){
 async function loadUploadedAudio(e){
   const f = e.target.files?.[0];
   if (!f) return;
+  const audioName = /\\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name || '');
+  if (f.type && !f.type.startsWith('audio/') && !audioName) {
+    setStatus('Please choose an audio file (MP3, WAV, M4A, AAC or OGG), not a video.');
+    e.target.value = '';
+    return;
+  }
   if (f.size > MAX_AUDIO_UPLOAD_BYTES) {
     setStatus('Audio must be smaller than 30 MB.');
     e.target.value = '';
@@ -2619,8 +2643,8 @@ async function saveProject(manual = false){
         throw new Error('Project is too large for the local storage budget. Remove large media or export bundle.');
       }
       await dbSet(DB_KEY_V2, p);
-      $('saveIndicator').textContent = 'Saved v2.0 locally';
-      $('storageStats').textContent = `Local v2.0 project saved • ${formatBytes(new Blob([raw]).size)} (API keys excluded from exports)`;
+      $('saveIndicator').textContent = 'Saved v2.7 locally';
+      $('storageStats').textContent = `Local v2.7 project saved • ${formatBytes(new Blob([raw]).size)} (API keys excluded from exports)`;
       if (manual) setStatus('Project saved in this browser.');
     } catch (e) {
       $('saveIndicator').textContent = 'Save failed';
@@ -2699,9 +2723,9 @@ async function loadProject(){
       await applyProjectPayload(p);
       if (migrated) {
         await saveProject(false);
-        setStatus('Migrated v1.3 project into Jaani AI Studio v2.0.');
+        setStatus('Migrated legacy project into Jaani AI Studio v2.7.');
       } else {
-        setStatus('Restored v2.0 project.');
+        setStatus('Restored saved project in v2.7.');
       }
     } else {
       onLlmProviderChange();
