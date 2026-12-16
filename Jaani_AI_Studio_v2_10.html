@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827">
-<title>Jaani AI Studio v2.9 — YouTube Research & Thumbnail Lab</title>
+<title>Jaani AI Studio v2.10 — Topic-aware YouTube Research</title>
 <style>
 :root{
   --bg:#0b1220;--panel:#131f32;--panel2:#0e1829;--line:#263650;
@@ -884,7 +884,7 @@ async function trendYouTube(key){
     health: 'health science OR medical research OR biology OR neuroscience OR public health',
     warnews: 'war news OR military conflict OR armed conflict OR battlefield news OR defence news'
   };
-  if (cat && !/^\\d+$/.test(cat)) {
+  if (cat && !/^\d+$/.test(cat)) {
     const q = extraQueries[cat];
     if (!q) throw new Error('No YouTube search mapping exists for this category yet.');
     const lang = ({PK:'ur',US:'en',IN:'hi',GB:'en',AE:'ar',SA:'ar',CA:'en',AU:'en',DE:'de'})[region] || 'en';
@@ -921,7 +921,7 @@ async function trendYouTube(key){
     }).filter(v => v.title);
   }
   const q = { part: 'snippet,statistics', chart: 'mostPopular', regionCode: region, maxResults: '25', key };
-  if (cat && /^\\d+$/.test(cat)) q.videoCategoryId = cat;
+  if (cat && /^\d+$/.test(cat)) q.videoCategoryId = cat;
   const url = 'https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams(q);
   const r = await fetchWithTimeout(url, {}, 20000);
   if (!r.ok) {
@@ -959,7 +959,8 @@ function trendCategoryQuery(value, lang='en'){
     'history':'تاریخ قدیم تہذیب',
     'mystery':'پراسرار واقعات آثار قدیمہ',
     'business':'کاروبار معیشت کمپنیاں',
-    'health':'صحت سائنس طب حیاتیات'
+    'health':'صحت سائنس طب حیاتیات',
+    'warnews':'جنگ عالمی تنازعات فوجی خبریں دفاعی خبریں'
   };
   if (lang === 'ur' && urdu[value]) return urdu[value];
   const queries = {
@@ -978,7 +979,7 @@ function trendCategoryQuery(value, lang='en'){
     'mystery':'mysteries unexplained phenomena archaeology',
     'business':'business economics companies finance',
     'health':'health science medicine biology',
-    'warnews':'جنگ عالمی تنازعات فوجی خبریں دفاعی خبریں'
+    'warnews':'war news military conflicts armed conflict defence news'
   };
   return queries[value] || '';
 }
