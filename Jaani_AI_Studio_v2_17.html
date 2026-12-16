@@ -741,7 +741,7 @@ async function generateImageAsset(prompt, timeout=150000){
     if(!response.ok) throw new Error('Stability AI error ('+response.status+'): '+(await response.text().catch(()=> '')).slice(0,300));
     return await imageBlobToDataUrl(await response.blob());
   }
-  const base=$('imgBaseUrl').value.trim().replace(/\\/+$/,'');
+  const base=$('imgBaseUrl').value.trim().replace(/\/+$/,'');
   if(!base) throw new Error('Enter the OpenAI-compatible Image Base URL.');
   response=await fetchWithTimeout(base+'/images/generations',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,prompt,size:'1536x1024',n:1})},timeout);
   if(!response.ok) throw new Error('Image API error ('+response.status+'): '+(await response.text().catch(()=> '')).slice(0,300));
