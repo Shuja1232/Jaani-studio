@@ -1300,9 +1300,7 @@ async function buildThumbnailFromInspiration(){
   const v=thumbInspirationItem;
   const subject=$('topic').value.trim() || v.title || 'Mosasaurus documentary';
   const imgKey=getKey('imgApiKey',LS_IMG_KEY);
-    const baseUrl=$('imgBaseUrl').value.trim().replace(/\/+$/,'');
-  const model=$('imgModel').value.trim() || 'fal-ai/nano-banana-2';
-  if(!imgKey || !baseUrl){
+  if(!imgKey){
     box.textContent='Image generation is not configured yet. In Section 0, add an Image Provider API Key. Your LLM/YouTube key alone cannot generate the thumbnail image.';
     setStatus('Thumbnail image API missing. No image was generated.');
     $('sec-api').scrollIntoView({behavior:'smooth',block:'start'});
@@ -2246,7 +2244,7 @@ async function handleSceneVideo(i, file){
   }
 }
 
-async function generateSceneImageApi(i){
+async async function generateSceneImageApi(i){
   const scene=state.scenes[i];if(!scene)return;
   const prompt=(scene.visualPrompt||scene.title||scene.narration||'Cinematic documentary scene').slice(0,1200);
   scene.imgData=await generateImageAsset(prompt);
@@ -2976,7 +2974,7 @@ async function dbDelete(k){
 function buildProjectPayload(){
   const ids = [
     'llmProvider', 'llmModel', 'customBaseUrl', 'imgProvider', 'imgBaseUrl', 'imgModel',
-    'topic', 'refUrl', 'length', 'tone', 'scriptLang', 'script', 'urduCompanionScript', 'imgProvider',
+    'topic', 'refUrl', 'length', 'tone', 'scriptLang', 'script', 'urduCompanionScript',
     'voiceEngine', 'kokoroVoice', 'kokoroSpeed', 'voice', 'rate', 'voiceText',
     'gemVoice', 'gemModel', 'gemStyle', 'trendSource', 'trendRegion', 'trendWikiLang', 'trendCat',
     'srtBox', 'bgmMode', 'bgmVolume', 'sceneTransition',
