@@ -1029,7 +1029,7 @@ async function fetchTrending(){
   const region = $('trendRegion').value;
   const cat = $('trendCat').value;
   const out = [], notes = [];
-  if ((src === 'yt' || src === 'both') && cat && !/^\d+$/.test(cat)) notes.push('This extra category is applied to Wikipedia search only. YouTube uses the official categories in its list.');
+  if ((src === 'yt' || src === 'both') && cat && !/^\d+$/.test(cat)) notes.push('YouTube is using a targeted topic search for this category, limited to recent videos and ranked by views. Wikipedia uses its own topic search.');
   $('trendInfo').textContent = 'Refreshing ' + (cat ? $('trendCat').selectedOptions[0].text : 'all topics') + ' for ' + $('trendRegion').selectedOptions[0].text + '…';
   $('trendList').innerHTML = '';
   $('trendIdeas').innerHTML = '';
