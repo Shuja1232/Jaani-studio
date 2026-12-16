@@ -127,7 +127,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="danger" onclick="clearSavedProject()">🗑 Reset Project</button>
     <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importProjectJSON(event)">
   </div>
-  <p class="muted" id="storageStats">Storage: Local browser project (v2.0)</p>
+  <p class="muted" id="storageStats">Storage: Local browser project (v2.7)</p>
 </section>
 
 <nav class="nav-bar">
@@ -935,7 +935,7 @@ async function fetchTrending(){
   const region = $('trendRegion').value;
   const cat = $('trendCat').value;
   const out = [], notes = [];
-  if ((src === 'yt' || src === 'both') && cat && !/^\d+$/.test(cat)) notes.push('This extra category is applied to Wikipedia search. YouTube only supports its official video categories.');
+  if ((src === 'yt' || src === 'both') && cat && !/^\d+$/.test(cat)) notes.push('This extra category is applied to Wikipedia search only. YouTube uses the official categories in its list.');
   $('trendInfo').textContent = 'Refreshing ' + (cat ? $('trendCat').selectedOptions[0].text : 'all topics') + ' for ' + $('trendRegion').selectedOptions[0].text + '…';
   $('trendList').innerHTML = '';
   $('trendIdeas').innerHTML = '';
@@ -1767,7 +1767,7 @@ async function clearSavedAudio(){
 async function loadUploadedAudio(e){
   const f = e.target.files?.[0];
   if (!f) return;
-  const audioName = /\\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name || '');
+  const audioName = /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name || '');
   if (f.type && !f.type.startsWith('audio/') && !audioName) {
     setStatus('Please choose an audio file (MP3, WAV, M4A, AAC or OGG), not a video.');
     e.target.value = '';
