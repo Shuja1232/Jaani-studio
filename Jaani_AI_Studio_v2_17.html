@@ -2244,7 +2244,7 @@ async function handleSceneVideo(i, file){
   }
 }
 
-async async function generateSceneImageApi(i){
+async function generateSceneImageApi(i){
   const scene=state.scenes[i];if(!scene)return;
   const prompt=(scene.visualPrompt||scene.title||scene.narration||'Cinematic documentary scene').slice(0,1200);
   scene.imgData=await generateImageAsset(prompt);
