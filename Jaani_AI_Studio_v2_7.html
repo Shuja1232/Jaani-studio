@@ -220,7 +220,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 
 <section class="card" id="sec-trend">
   <h2>Trending Topics <span class="pill ok">v2.7</span></h2>
-  <div class="notice"><strong>How filters work:</strong> Country selects the YouTube region and the matching Wikipedia language project (Pakistan → Urdu Wikipedia, USA/UK → English, India → Hindi, UAE/Saudi → Arabic, Germany → German). A Wikipedia category uses a topic search, not a claim of country-level pageview rankings. YouTube region/category are official YouTube Popular chart filters. Results are refreshed from the selected source; AI ideas are generated separately.</div>
+  <div class="notice"><strong>How filters work:</strong> Country selects the YouTube region and the matching Wikipedia language project (Pakistan → Urdu Wikipedia, USA/UK → English, India → Hindi, UAE/Saudi → Arabic, Germany → German). Wikipedia categories use topic search, not country-level pageview rankings. YouTube uses its official category IDs; the extra categories (Space, History, Mysteries, Business, Health) apply to Wikipedia search only. Results are refreshed from the selected source; AI ideas are generated separately.</div>
   <div class="row">
     <div>
       <label>Source</label>
@@ -239,7 +239,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
       </select>
     </div>
     <div>
-      <label>Topic category (both sources)</label>
+      <label>Topic category</label>
       <select id="trendCat" onchange="scheduleSave()">
         <option value="" selected>All topics</option><option value="28">Science &amp; Tech</option><option value="27">Education</option>
         <option value="24">Entertainment</option><option value="25">News</option><option value="22">People &amp; Blogs</option>
@@ -395,7 +395,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="secondary" onclick="stopDeviceSpeech()">Stop</button>
   </div>
   <label>Upload Narration Audio (.WAV / .MP3 / .M4A)</label>
-  <input id="customAudioFile" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg" onchange="loadUploadedAudio(event)">
+  <input id="customAudioFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/ogg" onchange="loadUploadedAudio(event)">
   <div id="kokoroAudioWrap" hidden>
     <p id="audioTrackLabel">Active narration</p>
     <audio id="kokoroAudio" controls playsinline></audio>
@@ -833,7 +833,7 @@ function splitForTts(text, max){
 async function trendYouTube(key){
   const q = { part: 'snippet,statistics', chart: 'mostPopular', regionCode: $('trendRegion').value, maxResults: '25', key };
   const cat = $('trendCat').value;
-  if (cat && /^\\d+$/.test(cat)) q.videoCategoryId = cat;
+  if (cat && /^\d+$/.test(cat)) q.videoCategoryId = cat;
   const r = await fetchWithTimeout('https://www.googleapis.com/youtube/v3/videos?' + new URLSearchParams(q), {}, 15000);
   if (!r.ok) {
     const t = await r.text().catch(() => '');
@@ -917,6 +917,7 @@ async function fetchTrending(){
   const region = $('trendRegion').value;
   const cat = $('trendCat').value;
   const out = [], notes = [];
+  if ((src === 'yt' || src === 'both') && cat && !/^\d+$/.test(cat)) notes.push('This extra category is applied to Wikipedia search. YouTube only supports its official video categories.');
   $('trendInfo').textContent = 'Refreshing ' + (cat ? $('trendCat').selectedOptions[0].text : 'all topics') + ' for ' + $('trendRegion').selectedOptions[0].text + '…';
   $('trendList').innerHTML = '';
   $('trendIdeas').innerHTML = '';
@@ -939,7 +940,7 @@ async function fetchTrending(){
     }
     const seen = new Set();
     trendItems = out.filter(t => {
-      const key = String(t.title || '').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+      const key = String(t.title || '').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       if (!key || seen.has(key)) return false;
       seen.add(key); return true;
     });
