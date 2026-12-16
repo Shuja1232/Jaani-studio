@@ -2675,7 +2675,7 @@ async function attachPexelsVideo(index, sceneNo){
     setStatus('Downloading stock clip. Large files may take time…');
     const r=await fetchWithTimeout(f.link,{},45000);
     if(!r.ok) throw new Error('Download blocked or failed ('+r.status+'). Open the clip link and download it, then upload it to this scene instead.');
-    const blob=r.blob();
+    const blob=await r.blob();
     if(blob.size>MAX_VIDEO_UPLOAD_BYTES) throw new Error('Clip exceeds the 80 MB browser project limit. Choose a smaller clip.');
     const dataUrl=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(blob);});
     scene.videoDataUrl=dataUrl; scene.videoName='Pexels stock video '+v.id+'.mp4'; scene.imgData=null;
