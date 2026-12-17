@@ -3018,6 +3018,32 @@ function quickSetFormat(format){
 }
 
 /* -------------------- PIXABAY FREE STOCK PHOTOS & VIDEO -------------------- */
+async function fetchPixabayCachedJson(url,cacheKey){
+  const storageKey='jaani_pixabay_cache_v1_'+cacheKey;
+  try{
+    const cached=JSON.parse(localStorage.getItem(storageKey)||'null');
+    if(cached&&cached.savedAt&&Date.now()-cached.savedAt<86400000&&cached.data) return cached.data;
+  }catch(e){}
+  const response=await fetchWithTimeout(url,{},25000);
+  if(!response.ok) throw new Error('Pixabay API error '+response.status+': '+(await response.text().catch(()=>'' )).slice(0,180));
+  const data=await response.json();
+  try{
+    const prefix='jaani_pixabay_cache_v1_';
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&k.startsWith(prefix)) keys.push(k);
+    }
+    if(keys.length>=24){
+      const oldest=keys.map(k=>{try{return [k,JSON.parse(localStorage.getItem(k)||'{}').savedAt||0];}catch(e){return [k,0];}})
+        .sort((a,b)=>a[1]-b[1])[0];
+      if(oldest) localStorage.removeItem(oldest[0]);
+    }
+    localStorage.setItem(storageKey,JSON.stringify({savedAt:Date.now(),data}));
+  }catch(e){}
+  return data;
+}
+
 async function fetchPixabayImage(i){
   const scene=state.scenes[i];
   if(!scene) return;
@@ -3026,9 +3052,8 @@ async function fetchPixabayImage(i){
   const q=(stockQueryFor(scene)||scene.title||scene.narration||'documentary').slice(0,95);
   const [w,h]=($('exportRes').value||'1280x720').split('x').map(Number);
   const params=new URLSearchParams({key,q,image_type:'photo',orientation:w<h?'vertical':'horizontal',safesearch:'true',per_page:'20',order:'popular'});
-  const response=await fetchWithTimeout('https://pixabay.com/api/?'+params,{},25000);
-  if(!response.ok) throw new Error('Pixabay photo search error '+response.status+': '+(await response.text().catch(()=>'' )).slice(0,180));
-  const hits=(await response.json()).hits||[];
+  const data=await fetchPixabayCachedJson('https://pixabay.com/api/?'+params,'photos:'+q+':'+(w<h?'vertical':'horizontal'));
+  const hits=data.hits||[];
   if(!hits.length) throw new Error('No Pixabay photos found for "'+q+'".');
   const used=window.jaaniPixabayUsedIds||(window.jaaniPixabayUsedIds=new Set());
   const photo=hits.find(p=>!used.has(p.id))||hits[0];
@@ -3067,9 +3092,8 @@ async function searchPixabayVideo(){
   const box=$('pixabayVideoResults'); box.innerHTML='Searching Pixabay videos…';
   try{
     const params=new URLSearchParams({key,q:q.slice(0,95),per_page:'12',safesearch:'true',video_type:'film',order:'popular'});
-    const response=await fetchWithTimeout('https://pixabay.com/api/videos/?'+params,{},25000);
-    if(!response.ok) throw new Error('Pixabay video search error '+response.status+': '+(await response.text().catch(()=>'' )).slice(0,180));
-    const videos=(await response.json()).hits||[];
+    const data=await fetchPixabayCachedJson('https://pixabay.com/api/videos/?'+params,'videos:'+q);
+    const videos=data.hits||[];
     if(!videos.length){box.textContent='No Pixabay stock videos found for '+q;return;}
     window.jaaniPixabayVideoResults=videos;
     box.innerHTML='<p class="muted">Results by <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>. Check each source page and license before publishing.</p>'+
