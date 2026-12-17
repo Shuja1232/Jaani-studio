@@ -117,9 +117,9 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 <body>
 <main>
 <section class="hero">
-  <span class="tag">VERSION 2.17 • MULTI-PROVIDER AI IMAGE GENERATION</span>
+  <span class="tag">VERSION 2.18 • FREE-FIRST MULTI-PLATFORM STUDIO</span>
   <span class="tag blue">AUTOTUBE + FFMPEG COMPANION</span>
-  <h1>Jaani AI Studio v2.17 🎬</h1>
+  <h1>Jaani AI Studio v2.18 🎬</h1>
   <p>Unified documentary production system: multi-provider AI scripts, narration audio, scene visuals (images/videos/fallback), SRT subtitles, background music &amp; transitions, 16:9 &amp; 9:16 export, and AutoTube Companion JSON export.</p>
   <div class="row">
     <button type="button" class="secondary" onclick="saveProject(true)">💾 Save Project</button>
@@ -132,6 +132,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 <nav class="nav-bar">
+  <a href="#sec-quick">Quick Start</a>
   <a href="#sec-api">0. API Manager</a>
   <a href="#sec-trend">Trending</a>
   <a href="#sec-topic">1. Research</a>
@@ -144,7 +145,23 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <a href="#sec-export">8. Export</a>
   <a href="#sec-check">9. Checklist</a>
 </nav>
-
+<section class="card" id="sec-quick">
+  <h2>⚡ Quick Start — Make a Video <span class="pill ok">Free-first workflow</span></h2>
+  <p>آسان راستہ: موضوع منتخب کریں، اپنی تحقیق اور اصل اسکرپٹ بنائیں، مفت stock visuals لگائیں، پھر آواز اور ویڈیو export کریں۔ باقی Advanced Tools نیچے موجود ہیں۔</p>
+  <label>اپنی ویڈیو کا موضوع</label>
+  <input id="quickTopic" value="Why are scientists still searching for life beyond Earth?" placeholder="Enter your original video topic…">
+  <div class="row">
+    <button type="button" class="secondary" onclick="quickResearch()">1. Research Topic</button>
+    <button type="button" class="blue" onclick="quickScript()">2. Generate Original Script</button>
+    <button type="button" class="secondary" onclick="quickScenes()">3. Create Scenes &amp; Subtitles</button>
+  </div>
+  <div class="row">
+    <button type="button" class="secondary" onclick="quickFreeVisuals()">4. Add Free Stock Photos</button>
+    <button type="button" class="secondary" onclick="quickPlatformPackages()">5. YouTube / Reels / TikTok Text</button>
+    <button type="button" class="blue" onclick="quickGoExport()">6. Choose Format &amp; Render</button>
+  </div>
+  <p class="muted">LLM کے لیے OpenRouter یا FreeLLMAPI کی فعال API key درکار ہے۔ مفت stock photos کے لیے Pexels یا Pixabay key لگائیں۔ آواز کے لیے Voice Studio، پھر Render استعمال کریں۔ یہ اسٹوڈیو خودکار طور پر سوشل میڈیا پر پوسٹ نہیں کرتا۔</p>
+</section>
 <section class="card" id="sec-api">
   <h2>0. API Manager <span class="pill ok" id="apiProviderBadge">OpenRouter Free</span></h2>
   <div class="notice"><strong>Security &amp; Privacy:</strong> API keys stay in your browser's <code>localStorage</code> and are <strong>never</strong> included in project JSON or AutoTube Companion bundle exports.</div>
@@ -205,6 +222,13 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="secondary" onclick="toggleSecretVisibility('pexelsKey', this)">Show</button>
     <button type="button" class="danger" onclick="clearExtraKey('pexelsKey','jaani_v2_pexels_key')">Clear</button>
   </div>
+  <label>Pixabay API Key — free stock photos &amp; videos (alternative to Pexels)</label>
+  <div class="key-row">
+    <input id="pixabayKey" type="password" autocomplete="off" placeholder="Pixabay key…" oninput="saveExtraKey('pixabayKey','jaani_v2_pixabay_key')">
+    <button type="button" class="secondary" onclick="toggleSecretVisibility('pixabayKey', this)">Show</button>
+    <button type="button" class="danger" onclick="clearExtraKey('pixabayKey','jaani_v2_pixabay_key')">Clear</button>
+  </div>
+  <p class="muted">Pixabay API: free account/key; 100 requests per minute. Cache results and avoid bulk downloading. <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener">Get API key / documentation</a>.</p>
   <label>YouTube Data API Key — real YouTube trending list (optional, needs YouTube Data API v3 enabled)</label>
   <div class="key-row">
     <input id="ytKey" type="password" autocomplete="off" placeholder="YouTube Data API key…" oninput="saveExtraKey('ytKey','jaani_v2_yt_key')">
@@ -281,6 +305,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 <section class="card" id="sec-auto">
   <h2>🚀 10. Jaani Auto Video Creator <span class="pill ok">NEW v2.9</span></h2>
   <div class="notice"><strong>Original-first workflow:</strong> Use trends and public YouTube videos as research signals only. Do not download/reuse other creators' YouTube footage. Find separately licensed stock footage, create original narration and edit scenes into a new video.</div>
+  <div class="notice"><strong>Pakistan monetization note:</strong> YouTube Partner Program is available in Pakistan, but full ad revenue still requires 1,000 subscribers plus 4,000 valid public watch hours in 12 months or 10 million valid Shorts views in 90 days, followed by channel review. TikTok Creator Rewards and Instagram Gifts/Subscriptions depend on eligible countries and may not be available to Pakistan-based accounts; check each app’s current Creator/Earn dashboard. Brand partnerships are a separate route.</div>
   <div class="row">
     <div><label>Content brand name</label><input id="brandName" value="Jaani Studio" oninput="scheduleSave()"></div>
     <div><label>Primary audience</label><select id="audienceTarget" onchange="scheduleSave()"><option value="global">Global / English</option><option value="urdu">Pakistan / Urdu</option><option value="both">Separate English + Urdu editions</option></select></div>
@@ -299,8 +324,11 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <h3>🎞️ Licensed stock video clips</h3>
   <p class="muted">Pexels API can search stock videos as well as photos. Add a Pexels API key in API Manager. Downloaded clips are subject to the stock provider's license and availability. This browser may block some remote video downloads.</p>
   <div class="row"><div><label>Scene number</label><input id="stockVideoScene" type="number" min="1" value="1"></div><div><label>Search words</label><input id="stockVideoQuery" placeholder="e.g. planet earth from space"></div></div>
-  <button type="button" class="secondary" onclick="searchPexelsVideo()">Search licensed stock videos</button>
+  <button type="button" class="secondary" onclick="searchPexelsVideo()">Search Pexels videos</button>
   <div id="pexelsVideoResults"></div>
+  <button type="button" class="secondary" onclick="searchPixabayVideo()">Search Pixabay videos</button>
+  <div id="pixabayVideoResults"></div>
+  <p class="muted"><a href="https://www.pexels.com" target="_blank" rel="noopener">Videos provided by Pexels</a> · <a href="https://pixabay.com" target="_blank" rel="noopener">Videos provided by Pixabay</a></p>
   <div class="notice">Note: The existing browser renderer can combine scene visuals, narration, music and subtitles. Long renders run in real time and may be limited by iPad memory/browser support. For reliable high-resolution MP4, use the existing FFmpeg/Colab companion workflow.</div>
 </section>
 
@@ -460,6 +488,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <button type="button" onclick="buildScenesFromScript()">Auto-Split Script into Scenes</button>
   <button type="button" class="blue" onclick="generateAllSceneImages()">Generate AI Images (Configured API)</button>
   <button type="button" class="secondary" id="btnPexelsAll" onclick="fetchAllPexels()">🖼 Auto-fill visuals (free Pexels photos)</button>
+  <button type="button" class="secondary" id="btnPixabayAll" onclick="fetchAllPixabay()">🖼 Auto-fill visuals (free Pixabay photos)</button>
   <button type="button" class="secondary" onclick="addBlankScene()">+ Add Scene</button>
   <div id="scenesList"></div>
 </section>
@@ -561,6 +590,8 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
       </select>
     </div>
   </div>
+  <button type="button" class="secondary" onclick="quickSetFormat('1920x1080')">YouTube 16:9</button>
+  <button type="button" class="secondary" onclick="quickSetFormat('1080x1920')">Shorts / Reels / TikTok 9:16</button>
   <button type="button" id="btnRender" onclick="renderDocumentaryVideo()">🎬 Render &amp; Export Video</button>
   <button type="button" class="blue" onclick="exportColabBundleJSON()">📦 Export Companion FFmpeg/Colab JSON</button>
   <button type="button" id="btnCancelRender" class="danger" onclick="cancelRender()" hidden>Cancel Render</button>
@@ -600,6 +631,7 @@ const DB_KEY_V13 = 'current_project_v1_3';
 const LS_LLM_KEY = 'jaani_v2_llm_api_key';
 const LS_IMG_KEY = 'jaani_v2_img_api_key';
 const LS_PEXELS_KEY = 'jaani_v2_pexels_key';
+const LS_PIXABAY_KEY = 'jaani_v2_pixabay_key';
 const LS_YT_KEY = 'jaani_v2_yt_key';
 const LS_GEM_KEY = 'jaani_v2_gemini_key';
 
@@ -659,6 +691,7 @@ function loadApiKeysIntoInputs(){
     $('llmApiKey').value = localStorage.getItem(LS_LLM_KEY) || '';
     $('imgApiKey').value = localStorage.getItem(LS_IMG_KEY) || '';
     $('pexelsKey').value = localStorage.getItem(LS_PEXELS_KEY) || '';
+    $('pixabayKey').value = localStorage.getItem(LS_PIXABAY_KEY) || '';
     $('ytKey').value = localStorage.getItem(LS_YT_KEY) || '';
     $('gemKey').value = localStorage.getItem(LS_GEM_KEY) || '';
   } catch (e) {}
@@ -2903,7 +2936,7 @@ async function searchPexelsVideo(){
   const box=$('pexelsVideoResults'); box.innerHTML='Searching Pexels videos…';
   try{
     const [w,h]=($('exportRes').value||'1280x720').split('x').map(Number);
-    const url='https://api.pexels.com/videos/search?'+new URLSearchParams({query:q,per_page:'8',orientation:w<h?'portrait':'landscape'});
+    const url='https://api.pexels.com/v1/videos/search?'+new URLSearchParams({query:q,per_page:'8',orientation:w<h?'portrait':'landscape'});
     const r=await fetchWithTimeout(url,{headers:{Authorization:key}},20000);
     if(!r.ok) throw new Error('Pexels video search error '+r.status);
     const data=await r.json(); const vids=data.videos||[];
@@ -2928,6 +2961,146 @@ async function attachPexelsVideo(index, sceneNo){
     scene.videoDataUrl=dataUrl; scene.videoName='Pexels stock video '+v.id+'.mp4'; scene.imgData=null;
     renderScenesUI(); scheduleSave(); setStatus('Stock video attached to Scene '+sceneNo+'.');
   }catch(e){setStatus('Could not attach clip automatically: '+e.message);}
+}
+
+
+/* -------------------- QUICK START WORKFLOW -------------------- */
+async function quickResearch(){
+  const topic=$('quickTopic').value.trim();
+  if(!topic) return setStatus('Enter a topic in Quick Start first.');
+  $('topic').value=topic; scheduleSave();
+  await researchTopic();
+  $('sec-topic').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function quickScript(){
+  const topic=$('quickTopic').value.trim();
+  if(!topic) return setStatus('Enter a topic in Quick Start first.');
+  $('topic').value=topic; scheduleSave();
+  if(!state.researchNotes.length) await researchTopic();
+  await generateAiDocumentaryScript();
+  $('sec-script').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function quickScenes(){
+  if(!$('script').value.trim()) return setStatus('Generate the original script first.');
+  buildScenesFromScript();
+  $('voiceText').value=stripTags($('script').value);
+  generateSubtitles();
+  $('sec-scenes').scrollIntoView({behavior:'smooth',block:'start'});
+  setStatus('Scenes, narration text and subtitles prepared. Next add stock visuals and generate voice.');
+}
+async function quickFreeVisuals(){
+  if(!state.scenes.length){
+    if(!$('script').value.trim()) return setStatus('Generate a script and create scenes first.');
+    buildScenesFromScript();
+  }
+  let tried=false;
+  if(getKey('pexelsKey',LS_PEXELS_KEY)){tried=true;await fetchAllPexels();}
+  if(state.scenes.some(s=>!s.imgData&&!s.videoDataUrl)&&getKey('pixabayKey',LS_PIXABAY_KEY)){tried=true;await fetchAllPixabay();}
+  if(!tried) return setStatus('Add a free Pexels or Pixabay API key in API Manager, then try again.');
+  const ready=state.scenes.filter(s=>s.imgData||s.videoDataUrl).length;
+  setStatus('Free stock visuals ready: '+ready+'/'+state.scenes.length+' scenes. Add any missing visuals manually before rendering.');
+  $('sec-scenes').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function quickPlatformPackages(){
+  if(!$('script').value.trim()) return setStatus('Generate the original script first.');
+  $('sec-auto').scrollIntoView({behavior:'smooth',block:'start'});
+  await generatePlatformPackages();
+}
+function quickGoExport(){
+  if(!state.scenes.length) return setStatus('Create scenes before rendering.');
+  $('sec-export').scrollIntoView({behavior:'smooth',block:'start'});
+  setStatus('Choose 16:9 for YouTube long-form or 9:16 for Shorts, Reels and TikTok, then tap Render & Export Video.');
+}
+function quickSetFormat(format){
+  $('exportRes').value=format;
+  scheduleSave();
+  setStatus(format==='1080x1920'?'Vertical format selected for Shorts, Reels and TikTok.':'Landscape format selected for YouTube long-form.');
+}
+
+/* -------------------- PIXABAY FREE STOCK PHOTOS & VIDEO -------------------- */
+async function fetchPixabayImage(i){
+  const scene=state.scenes[i];
+  if(!scene) return;
+  const key=getKey('pixabayKey',LS_PIXABAY_KEY);
+  if(!key) throw new Error('Add a free Pixabay API key in API Manager first.');
+  const q=(stockQueryFor(scene)||scene.title||scene.narration||'documentary').slice(0,95);
+  const [w,h]=($('exportRes').value||'1280x720').split('x').map(Number);
+  const params=new URLSearchParams({key,q,image_type:'photo',orientation:w<h?'vertical':'horizontal',safesearch:'true',per_page:'20',order:'popular'});
+  const response=await fetchWithTimeout('https://pixabay.com/api/?'+params,{},25000);
+  if(!response.ok) throw new Error('Pixabay photo search error '+response.status+': '+(await response.text().catch(()=>'' )).slice(0,180));
+  const hits=(await response.json()).hits||[];
+  if(!hits.length) throw new Error('No Pixabay photos found for "'+q+'".');
+  const used=window.jaaniPixabayUsedIds||(window.jaaniPixabayUsedIds=new Set());
+  const photo=hits.find(p=>!used.has(p.id))||hits[0];
+  used.add(photo.id);
+  const url=photo.largeImageURL||photo.webformatURL;
+  if(!url) throw new Error('Pixabay returned no usable photo URL.');
+  const imageResponse=await fetchWithTimeout(url,{},30000);
+  if(!imageResponse.ok) throw new Error('Pixabay image download failed ('+imageResponse.status+'). Open its source page and upload it manually.');
+  scene.imgData=await compressImageFile(await imageResponse.blob());
+  scene.videoDataUrl=null; scene.videoName=''; scene.stockQuery=q;
+  renderScenesUI(); scheduleSave();
+  setStatus('Scene '+(i+1)+': Pixabay stock photo added. Source: '+(photo.user||'Pixabay contributor')+'.');
+}
+async function fetchAllPixabay(){
+  if(!state.scenes.length) return setStatus('Create scenes first.');
+  if(!getKey('pixabayKey',LS_PIXABAY_KEY)) return setStatus('Add a free Pixabay API key in API Manager first.');
+  const button=$('btnPixabayAll'); if(button) button.disabled=true;
+  let added=0,failed=0,lastError='';
+  try{
+    for(let i=0;i<state.scenes.length;i++){
+      if(state.scenes[i].imgData||state.scenes[i].videoDataUrl) continue;
+      setStatus('Pixabay stock photos: scene '+(i+1)+' of '+state.scenes.length+'…');
+      try{await fetchPixabayImage(i);added++;}
+      catch(e){failed++;lastError=e.message;}
+      await sleep(350);
+    }
+    setStatus('Pixabay photos: '+added+' added, '+failed+' failed.'+(lastError?' Last error: '+lastError:''));
+  }finally{if(button)button.disabled=false;}
+}
+async function searchPixabayVideo(){
+  const key=getKey('pixabayKey',LS_PIXABAY_KEY);
+  if(!key) return setStatus('Add a free Pixabay API key in API Manager first.');
+  const sceneNo=Math.max(1,Number($('stockVideoScene').value)||1);
+  const q=$('stockVideoQuery').value.trim()||stockQueryFor(state.scenes[sceneNo-1]||{});
+  if(!q) return setStatus('Enter stock video search words.');
+  const box=$('pixabayVideoResults'); box.innerHTML='Searching Pixabay videos…';
+  try{
+    const params=new URLSearchParams({key,q:q.slice(0,95),per_page:'12',safesearch:'true',video_type:'film',order:'popular'});
+    const response=await fetchWithTimeout('https://pixabay.com/api/videos/?'+params,{},25000);
+    if(!response.ok) throw new Error('Pixabay video search error '+response.status+': '+(await response.text().catch(()=>'' )).slice(0,180));
+    const videos=(await response.json()).hits||[];
+    if(!videos.length){box.textContent='No Pixabay stock videos found for '+q;return;}
+    window.jaaniPixabayVideoResults=videos;
+    box.innerHTML='<p class="muted">Results by <a href="https://pixabay.com" target="_blank" rel="noopener">Pixabay</a>. Check each source page and license before publishing.</p>'+
+      videos.map((v,i)=>{
+        const file=v.videos?.medium||v.videos?.small||v.videos?.tiny;
+        const url=file?.url||'';
+        return '<div class="idea"><b>Clip '+(i+1)+'</b> · '+(v.duration||0)+' sec · '+escapeHtml(v.tags||'Pixabay stock video')+
+          '<br><a href="'+escapeAttr(v.pageURL||'https://pixabay.com/videos/')+'" target="_blank" rel="noopener">Source &amp; license</a>'+
+          (url?'<br><a href="'+escapeAttr(url)+'" target="_blank" rel="noopener">Preview / open MP4</a>':'')+
+          '<br><button type="button" class="secondary" onclick="attachPixabayVideo('+i+','+sceneNo+')">Try adding to Scene '+sceneNo+'</button></div>';
+      }).join('');
+    setStatus('Found '+videos.length+' Pixabay videos. Review the source page and license before use.');
+  }catch(e){box.textContent='Pixabay video search failed: '+e.message;}
+}
+async function attachPixabayVideo(index,sceneNo){
+  const video=window.jaaniPixabayVideoResults?.[index];
+  const scene=state.scenes[sceneNo-1];
+  if(!video||!scene) return setStatus('Create the selected scene first.');
+  const file=video.videos?.medium||video.videos?.small||video.videos?.tiny;
+  if(!file?.url) return setStatus('No MP4 file was provided. Open the Pixabay source page and upload the clip manually.');
+  try{
+    setStatus('Downloading Pixabay clip. Large files may take time…');
+    const response=await fetchWithTimeout(file.url,{},45000);
+    if(!response.ok) throw new Error('Download blocked ('+response.status+'). Open the source page, download the MP4 and upload it to this scene.');
+    const blob=await response.blob();
+    if(blob.size>MAX_VIDEO_UPLOAD_BYTES) throw new Error('Clip exceeds the 80 MB project limit. Choose a smaller clip.');
+    const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+    scene.videoDataUrl=dataUrl;scene.videoName='Pixabay stock video '+video.id+'.mp4';scene.imgData=null;
+    renderScenesUI();scheduleSave();
+    setStatus('Pixabay clip attached to Scene '+sceneNo+'.');
+  }catch(e){setStatus('Could not attach Pixabay clip automatically: '+e.message);}
 }
 
 /* -------------------- PERSISTENCE & v1.3 MIGRATION -------------------- */
