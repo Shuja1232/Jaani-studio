@@ -150,7 +150,8 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <h2>⚡ Quick Start — Make a Video <span class="pill ok">Free-first workflow</span></h2>
   <p>آسان راستہ: موضوع منتخب کریں، اپنی تحقیق اور اصل اسکرپٹ بنائیں، مفت stock visuals لگائیں، پھر آواز اور ویڈیو export کریں۔ باقی Advanced Tools نیچے موجود ہیں۔</p>
   <label>اپنی ویڈیو کا موضوع</label>
-  <input id="quickTopic" value="Why are scientists still searching for life beyond Earth?" placeholder="Enter your original video topic…">
+  <input id="quickTopic" value="" placeholder="Select a trending topic below, or enter your own topic…">
+  <button type="button" class="secondary" onclick="$('sec-trend').scrollIntoView({behavior:'smooth'});fetchTrending()">📈 Search trending topics first</button>
   <div class="row">
     <button type="button" class="secondary" onclick="quickResearch()">1. Research Topic</button>
     <button type="button" class="blue" onclick="quickScript()">2. Generate Original Script</button>
