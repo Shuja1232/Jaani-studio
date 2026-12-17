@@ -117,10 +117,10 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 <body>
 <main>
 <section class="hero">
-  <span class="tag">VERSION 2.18 • FREE-FIRST MULTI-PLATFORM STUDIO</span>
+  <span class="tag">VERSION 2.20 • TOPIC-LOCKED VIDEO WORKFLOW</span>
   <span class="tag blue">AUTOTUBE + FFMPEG COMPANION</span>
-  <h1>Jaani AI Studio v2.18 🎬</h1>
-  <p>Unified documentary production system: multi-provider AI scripts, narration audio, scene visuals (images/videos/fallback), SRT subtitles, background music &amp; transitions, 16:9 &amp; 9:16 export, and AutoTube Companion JSON export.</p>
+  <h1>Jaani AI Studio v2.20 🎬</h1>
+  <p>Topic-locked production: trending topic → research → original script → matching scenes → voice, visuals, subtitles → title, thumbnail and MP4 export.</p>
   <div class="row">
     <button type="button" class="secondary" onclick="saveProject(true)">💾 Save Project</button>
     <button type="button" class="secondary" onclick="exportProjectJSON()">⬇ Export Full JSON</button>
@@ -161,7 +161,9 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="secondary" onclick="quickPlatformPackages()">5. YouTube / Reels / TikTok Text</button>
     <button type="button" class="blue" onclick="quickGoExport()">6. Choose Format &amp; Render</button>
   </div>
-  <p class="muted">LLM کے لیے OpenRouter یا FreeLLMAPI کی فعال API key درکار ہے۔ مفت stock photos کے لیے Pixabay key لگائیں؛ Pexels صرف اسی صورت میں جب پہلے سے فعال key موجود ہو۔ آواز کے لیے Voice Studio، پھر Render استعمال کریں۔ یہ اسٹوڈیو خودکار طور پر سوشل میڈیا پر پوسٹ نہیں کرتا۔</p>
+  <div class="notice" id="topicLockStatus"><strong>Topic Reference:</strong> ابھی کوئی موضوع منتخب نہیں۔ پہلے Trending سے موضوع منتخب کریں؛ پھر اسی موضوع پر باقی تمام کام ہوگا۔</div>
+  <div class="row"><button type="button" class="blue" onclick="quickBuildPackage()">✨ Build story package from selected topic</button><button type="button" class="secondary" onclick="quickResetTopic()">Start a new topic</button></div>
+  <p class="muted">یہ بٹن تحقیق، اصل اسکرپٹ، مناظر، سب ٹائٹلز، ٹائٹل/تفصیل اور اصل AI تھمب نیل تیار کرے گا۔ پھر visuals/voice مکمل کرکے Render دبائیں۔</p>
 </section>
 <section class="card" id="sec-api">
   <h2>0. API Manager <span class="pill ok" id="apiProviderBadge">OpenRouter Free</span></h2>
@@ -255,8 +257,8 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <div>
       <label>Source</label>
       <select id="trendSource" onchange="scheduleSave()">
-        <option value="wiki" selected>Wikipedia topic discovery (no key)</option>
-        <option value="yt">YouTube popular videos (API key)</option>
+        <option value="wiki">Wikipedia topic discovery (no key)</option>
+        <option value="yt" selected>YouTube popular videos (API key)</option>
         <option value="both">Both sources</option>
       </select>
     </div>
@@ -581,6 +583,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <h3>Reference thumbnail inspiration</h3><p class="muted">A selected YouTube thumbnail is shown as a reference only. It is not copied into your exported thumbnail.</p><div id="thumbReferenceMeta" class="muted">No reference selected.</div>
   <h3>YouTube Packaging</h3>
   <button type="button" class="blue" onclick="generateYouTubeMetadata()">Generate Title, Description &amp; Tags</button>
+  <button type="button" class="blue" id="btnTopicThumbnail" onclick="generateOriginalTopicThumbnail().catch(e=>setStatus(e.message))">Create original title + thumbnail</button>
   <label>Suggested Video Title</label>
   <input id="ytTitle" oninput="scheduleSave()">
   <label>Video Description</label>
@@ -630,7 +633,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <p class="muted">No tool can guarantee views or monetization approval. Add genuine research and editorial judgment.</p>
 </section>
 
-<footer>Jaani AI Studio v2.19 • Practical Wan 2.2 Animation Bridge</footer>
+<footer>Jaani AI Studio v2.20 • Topic-Locked Documentary Workflow</footer>
 </main>
 
 <div id="statusBar">
@@ -665,7 +668,7 @@ let renderAborted = false;
 let activeRecorder = null;
 
 let state = {
-  subtitles: [],
+  subtitles: [], topicReference: '', topicSource: '',
   researchNotes: [],
   refVideoTitle: '',
   scenes: [],
@@ -1491,17 +1494,29 @@ function ideas(){
     `<div class="idea">${escapeHtml(t)} <button type="button" class="secondary" onclick="pick(${JSON.stringify(t)})">Use topic</button></div>`
   ).join('');
 }
+function setTopicReference(topic,source='Manual topic'){
+ const t=String(topic||'').trim();if(!t)throw new Error('Select or enter a topic first.');
+ state.topicReference=t;state.topicSource=source;$('topic').value=t;if($('quickTopic'))$('quickTopic').value=t;
+ const box=$('topicLockStatus');if(box)box.innerHTML='<strong>Topic Reference Locked:</strong> '+escapeHtml(t)+'<br><span class="muted">Source: '+escapeHtml(source)+'. All stages stay on this topic.</span>';
+ scheduleSave();return t;
+}
+function requireTopicReference(){
+ const t=$('topic').value.trim();if(!t)throw new Error('Choose a topic in Trending or enter one, then research it first.');
+ if(state.topicReference&&t.toLowerCase()!==state.topicReference.toLowerCase())throw new Error('Topic changed. Tap Start a new topic to clear the previous project first.');
+ if(!state.topicReference)setTopicReference(t,'Research section');return state.topicReference;
+}
 function pick(t){
-  $('topic').value = t;
-  $('thumbHook').value = t.split(' ').slice(0, 4).join(' ').toUpperCase();
-  drawThumbnail();
-  makePlan();
+ const changed=state.topicReference&&state.topicReference.toLowerCase()!==String(t).toLowerCase();
+ if(changed&&!confirm('Start a new topic? This clears previous research, script and scenes.'))return;
+ if(changed)quickResetTopic(false);
+ setTopicReference(t,'Trending topic selection');$('thumbHook').value=t.split(' ').slice(0,4).join(' ').toUpperCase();drawThumbnail();makePlan();
 }
 async function researchTopic(){
   const b = $('btnResearch');
   const q = $('topic').value.trim();
   const u = $('refUrl').value.trim();
   if (!q && !u) return setStatus('Enter a topic or reference URL first.');
+  if(q)setTopicReference(q,state.topicSource||'Research section');
   b.disabled = true;
   b.textContent = 'Researching…';
   state.researchNotes = [];
@@ -1621,8 +1636,7 @@ The most important lesson from ${t.toLowerCase()} is that careful investigation 
 }
 
 async function generateAiDocumentaryScript(){
-  const t = $('topic').value.trim();
-  if (!t) return setStatus('Enter a documentary topic first.');
+  const t = requireTopicReference();
   const btn = $('btnAiScript');
   btn.disabled = true;
   btn.textContent = 'Generating AI Script…';
@@ -1632,6 +1646,7 @@ async function generateAiDocumentaryScript(){
     const notesText = state.researchNotes.map(n => `- ${n.title}: ${n.extract}`).join('\n') || 'None provided.';
     const prompt = `You are an international documentary producer. Create a factual, engaging script about "${t}" in ${langLabel}.
 Style: ${$('tone').value}. Target length: ${$('length').value}.
+LOCKED TOPIC: ${t}. Every scene, narration, visual prompt, title and tag MUST stay directly relevant to this topic. Do not drift to other trends.
 Reference notes:
 ${notesText}
 
@@ -2183,6 +2198,7 @@ function useGeneratedAudioForVideo(){
 function buildScenesFromScript(){
   const raw = $('script').value.trim();
   if (!raw) return setStatus('Write a script first.');
+  const topic=requireTopicReference();
   const old = state.scenes;
   state.scenes = raw.split(/\n\s*\n/).filter(Boolean).map((b, i) => {
     const lines = b.split('\n');
@@ -2192,7 +2208,7 @@ function buildScenesFromScript(){
     return {
       title: head || `Scene ${i + 1}`,
       narration,
-      visualPrompt: `Cinematic documentary visual: ${narration.slice(0, 180)}`,
+      visualPrompt: `For documentary topic “${topic}”: cinematic scene showing ${narration.slice(0, 180)}`,
       stockQuery: prev.stockQuery || '',
       motion: ['zoom-in', 'pan-right', 'static'].includes(prev.motion)
         ? prev.motion
@@ -2298,7 +2314,8 @@ async function handleSceneVideo(i, file){
 
 async function generateSceneImageApi(i){
   const scene=state.scenes[i];if(!scene)return;
-  const prompt=(scene.visualPrompt||scene.title||scene.narration||'Cinematic documentary scene').slice(0,1200);
+  const topic=requireTopicReference();
+  const prompt=('Documentary topic: '+topic+'. Only create imagery relevant to this topic. '+(scene.visualPrompt||scene.title||scene.narration||'Cinematic documentary scene')).slice(0,1200);
   scene.imgData=await generateImageAsset(prompt);
   scene.videoDataUrl=null;scene.videoName='';
   renderScenesUI();scheduleSave();
@@ -2607,7 +2624,7 @@ function downloadThumbnail(){
   }, 'image/png');
 }
 function generateYouTubeMetadata(){
-  const t = $('topic').value.trim() || 'Documentary';
+  const t = requireTopicReference();
   const ch = state.scenes.map((s, i) =>
     `${timeSrt(state.scenes.slice(0, i).reduce((a, x) => a + (Number(x.duration) || 5), 0)).slice(0, 8)} ${s.title}`
   ).join('\n');
@@ -3017,22 +3034,25 @@ async function attachPexelsVideo(index, sceneNo){
 
 
 /* -------------------- QUICK START WORKFLOW -------------------- */
-async function quickResearch(){
+async async function quickResearch(){
   const topic=$('quickTopic').value.trim();
   if(!topic) return setStatus('Enter a topic in Quick Start first.');
-  $('topic').value=topic; scheduleSave();
+  if(state.topicReference&&state.topicReference.toLowerCase()!==topic.toLowerCase())return setStatus('A different topic is locked. Tap Start a new topic first.');
+  setTopicReference(topic,'Quick Start topic');
   await researchTopic();
   $('sec-topic').scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function quickScript(){
+async async function quickScript(){
   const topic=$('quickTopic').value.trim();
   if(!topic) return setStatus('Enter a topic in Quick Start first.');
-  $('topic').value=topic; scheduleSave();
+  if(state.topicReference&&state.topicReference.toLowerCase()!==topic.toLowerCase())return setStatus('A different topic is locked. Tap Start a new topic first.');
+  setTopicReference(topic,'Quick Start topic');
   if(!state.researchNotes.length) await researchTopic();
   await generateAiDocumentaryScript();
   $('sec-script').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function quickScenes(){
+  try{requireTopicReference();}catch(e){return setStatus(e.message);}
   if(!$('script').value.trim()) return setStatus('Generate the original script first.');
   buildScenesFromScript();
   $('voiceText').value=stripTags($('script').value);
@@ -3067,6 +3087,52 @@ function quickSetFormat(format){
   $('exportRes').value=format;
   scheduleSave();
   setStatus(format==='1080x1920'?'Vertical format selected for Shorts, Reels and TikTok.':'Landscape format selected for YouTube long-form.');
+}
+
+
+async function generateOriginalTopicThumbnail(){
+ const topic=requireTopicReference(),btn=$('btnTopicThumbnail'),box=$('thumbReferenceMeta');
+ if(!getKey('imgApiKey',LS_IMG_KEY))throw new Error('Add the selected AI Image Provider key in API Manager first.');
+ if(btn){btn.disabled=true;btn.textContent='Creating topic thumbnail…';}
+ try{
+  const context=$('script').value.trim().slice(0,3500);
+  const ask='Create an original YouTube documentary package for ONLY this topic: '+topic+'. Script context: '+context+'. Return JSON keys title,hook,badge,palette,image_prompt,description,tags. Do not change topic or invent facts. Title <=90 chars. Hook 3-5 words. Palette cosmos/amber/emerald. image_prompt is photorealistic cinematic 16:9 thumbnail, one clear focal subject, no text, logos or watermark. All fields must match topic.';
+  const raw=await callLlmChat(ask,true),m=raw.match(/\{[\s\S]*\}/),p=JSON.parse(m?m[0]:raw);
+  if(!p.title||!p.hook||!p.image_prompt)throw new Error('Incomplete thumbnail package returned by AI.');
+  $('ytTitle').value=String(p.title).slice(0,100);$('ytDesc').value=String(p.description||'');$('ytTags').value=String(p.tags||'');
+  $('thumbHook').value=String(p.hook).toUpperCase().slice(0,80);$('thumbSub').value=String(p.badge||'DOCUMENTARY').toUpperCase().slice(0,40);
+  $('thumbTheme').value=['cosmos','amber','emerald'].includes(p.palette)?p.palette:'cosmos';
+  if(box)box.textContent='Generating original artwork for the locked topic…';
+  const src=await generateImageAsset(p.image_prompt,180000),im=new Image();
+  await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('Thumbnail image could not be loaded.'));im.src=src;});
+  state.thumbImg=im;state.thumbDataUrl=compressImageElement(im,1600,0.88);drawThumbnail();scheduleSave();
+  if(box)box.textContent='Original topic-matched thumbnail ready. Download it from this section.';
+  setStatus('Topic-matched title, description, tags and original AI thumbnail are ready.');
+ }finally{if(btn){btn.disabled=false;btn.textContent='Create original title + thumbnail';}}
+}
+async function quickBuildPackage(){
+ const topic=$('topic').value.trim()||$('quickTopic').value.trim();
+ if(!topic)return setStatus('First select a topic in Trending or enter one in Quick Start.');
+ if(state.topicReference&&state.topicReference.toLowerCase()!==topic.toLowerCase())return setStatus('A different topic is locked. Tap Start a new topic first.');
+ setTopicReference(topic,state.topicSource||'Selected trending topic');
+ try{
+  if(!state.researchNotes.length){setStatus('Step 1/4: researching selected topic…');await researchTopic();}
+  if(!state.researchNotes.length)throw new Error('No reference summaries found. Retry research before generating.');
+  setStatus('Step 2/4: generating original script and matching scenes…');await generateAiDocumentaryScript();
+  if(!state.scenes.length||!$('script').value.trim())throw new Error('Script/scenes were not created. Check LLM connection.');
+  $('voiceText').value=stripTags($('script').value);generateSubtitles();generateYouTubeMetadata();
+  setStatus('Step 3/4: generating title and original thumbnail…');await generateOriginalTopicThumbnail();
+  $('sec-scenes').scrollIntoView({behavior:'smooth',block:'start'});
+  setStatus('Story package ready: research, script, scenes, subtitles, title and thumbnail. Add visuals and narration, then render MP4.');
+ }catch(e){setStatus('Story package stopped: '+e.message);}
+}
+function quickResetTopic(ask=true){
+ if(ask&&!confirm('Start a new topic? Current research, script and scenes will be cleared.'))return;
+ state.topicReference='';state.topicSource='';state.researchNotes=[];state.refVideoTitle='';state.scenes=[];state.subtitles=[];
+ ['topic','quickTopic','refUrl','script','voiceText','srtBox','ytTitle','ytDesc','ytTags'].forEach(id=>{if($(id))$(id).value='';});
+ renderResearchBox();renderScenesUI();onSrtEdit();
+ $('topicLockStatus').innerHTML='<strong>Topic Reference:</strong> No topic selected. Choose a fresh trending topic first.';
+ scheduleSave();setStatus('New topic workspace ready. Select a topic from Trending.');
 }
 
 /* -------------------- PIXABAY FREE STOCK PHOTOS & VIDEO -------------------- */
@@ -3253,6 +3319,7 @@ function buildProjectPayload(){
     fields,
     state: {
       subtitles: state.subtitles || [],
+      topicReference: state.topicReference || $('topic').value.trim(), topicSource: state.topicSource || '',
       researchNotes: state.researchNotes || [],
       refVideoTitle: state.refVideoTitle || '',
       scenes: safeScenes,
@@ -3298,6 +3365,7 @@ async function applyProjectPayload(p){
   // Route that legacy default to the reliable Colab upload workflow on iPad.
   if (p.fields.voiceEngine === 'device') $('voiceEngine').value = 'colab';
   const s = p.state || {};
+  state.topicReference=s.topicReference||p.fields.topic||'';state.topicSource=s.topicSource||'Restored project';
   state.researchNotes = s.researchNotes || [];
   state.refVideoTitle = s.refVideoTitle || '';
   state.scenes = (s.scenes || []).map((sc, idx) => ({
@@ -3326,6 +3394,7 @@ async function applyProjectPayload(p){
   await applyAudioDataUrl(s.audioDataUrl || null, s.audioName || 'narration.wav', false);
   onLlmProviderChange();
   onImageProviderChange();
+  const lockBox=$('topicLockStatus');if(lockBox)lockBox.innerHTML=state.topicReference?'<strong>Topic Reference Locked:</strong> '+escapeHtml(state.topicReference)+'<br><span class="muted">Source: '+escapeHtml(state.topicSource)+'.</span>':'<strong>Topic Reference:</strong> No topic selected yet.';
   renderResearchBox();
   renderScenesUI();
   toggleEngineUI();
