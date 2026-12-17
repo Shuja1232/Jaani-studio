@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827">
-<title>Jaani AI Studio v2.14 — Curiosity Topics &amp; Relevance</title>
+<title>Jaani AI Studio v2.19 — Practical AI Animation</title>
 <style>
 :root{
   --bg:#0b1220;--panel:#131f32;--panel2:#0e1829;--line:#263650;
@@ -139,6 +139,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <a href="#sec-script">2. Script</a>
   <a href="#sec-voice">3. Voice</a>
   <a href="#sec-scenes">4. Scenes</a>
+  <a href="#sec-animation">AI Animation</a>
   <a href="#sec-subs">5. Subtitles</a>
   <a href="#sec-audio-fx">6. Music &amp; FX</a>
   <a href="#sec-meta">7. Metadata</a>
@@ -160,7 +161,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
     <button type="button" class="secondary" onclick="quickPlatformPackages()">5. YouTube / Reels / TikTok Text</button>
     <button type="button" class="blue" onclick="quickGoExport()">6. Choose Format &amp; Render</button>
   </div>
-  <p class="muted">LLM کے لیے OpenRouter یا FreeLLMAPI کی فعال API key درکار ہے۔ مفت stock photos کے لیے Pexels یا Pixabay key لگائیں۔ آواز کے لیے Voice Studio، پھر Render استعمال کریں۔ یہ اسٹوڈیو خودکار طور پر سوشل میڈیا پر پوسٹ نہیں کرتا۔</p>
+  <p class="muted">LLM کے لیے OpenRouter یا FreeLLMAPI کی فعال API key درکار ہے۔ مفت stock photos کے لیے Pixabay key لگائیں؛ Pexels صرف اسی صورت میں جب پہلے سے فعال key موجود ہو۔ آواز کے لیے Voice Studio، پھر Render استعمال کریں۔ یہ اسٹوڈیو خودکار طور پر سوشل میڈیا پر پوسٹ نہیں کرتا۔</p>
 </section>
 <section class="card" id="sec-api">
   <h2>0. API Manager <span class="pill ok" id="apiProviderBadge">OpenRouter Free</span></h2>
@@ -216,7 +217,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <div id="imgTestResult" class="notice" hidden></div>
 
   <h3>Optional free keys (v2.1)</h3>
-  <label>Pexels API Key — free stock photos for scenes (get one at pexels.com/api)</label>
+  <label>Existing Pexels API Key — optional (new key issuance is paused; leave blank if you do not already have one)</label>
   <div class="key-row">
     <input id="pexelsKey" type="password" autocomplete="off" placeholder="Pexels key…" oninput="saveExtraKey('pexelsKey','jaani_v2_pexels_key')">
     <button type="button" class="secondary" onclick="toggleSecretVisibility('pexelsKey', this)">Show</button>
@@ -493,6 +494,24 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <div id="scenesList"></div>
 </section>
 
+<section class="card" id="sec-animation">
+  <h2>AI Animation Lab — Wan 2.2</h2>
+  <div class="notice"><strong>Real image-to-video animation:</strong> This opens the free public NiftyVid workspace, which uses Wan 2.2 on a shared GPU. It creates a short moving video from a still image — not a zoom slideshow. Public capacity is limited, queues and outages can happen, and clips are short (up to about 4.5 seconds). Do not upload private images.</div>
+  <ol>
+    <li>In a scene below, attach or generate a still image.</li>
+    <li>Press <strong>Prepare scene for Wan 2.2</strong>. The still image downloads, the motion prompt is copied when clipboard access is available, and the public animation workspace opens.</li>
+    <li>Upload that image in NiftyVid, paste the prompt, generate and download the MP4.</li>
+    <li>Return here and upload the MP4 into the same scene using <strong>Upload Scene Video</strong>. Then render the full documentary.</li>
+  </ol>
+  <label>Prepared motion prompt</label>
+  <textarea id="wanMotionPrompt" rows="4" placeholder="Choose Prepare scene for Wan 2.2 on a scene to create its motion prompt."></textarea>
+  <div class="row">
+    <button type="button" class="secondary" onclick="copyWanMotionPrompt()">Copy motion prompt</button>
+    <button type="button" class="blue" onclick="window.open('https://igorcsis.github.io/nifty-vid/','_blank','noopener')">Open free Wan 2.2 workspace</button>
+  </div>
+  <p class="muted">This is a real external AI generation hand-off, not an in-page generation API. The returned MP4 must be uploaded back into its scene. A direct in-studio generator needs a separately deployed proxy service; we have not pretended that is already configured.</p>
+</section>
+
 <section class="card" id="sec-subs">
   <h2>5. Synchronized Subtitles (.SRT) <span class="pill" id="subCount">0 captions</span></h2>
   <p class="muted">Captions use narration duration when audio is loaded, otherwise scene durations or an estimated 145 words per minute.</p>
@@ -611,7 +630,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <p class="muted">No tool can guarantee views or monetization approval. Add genuine research and editorial judgment.</p>
 </section>
 
-<footer>Jaani AI Studio v2.9 • YouTube Research & Thumbnail Lab</footer>
+<footer>Jaani AI Studio v2.19 • Practical Wan 2.2 Animation Bridge</footer>
 </main>
 
 <div id="statusBar">
@@ -2308,6 +2327,38 @@ async function generateAllSceneImages(){
   }
 }
 
+function buildWanMotionPrompt(scene, index){
+  const base = (scene.visualPrompt || scene.title || scene.narration || 'Cinematic documentary scene').trim();
+  const camera = scene.motion === 'pan-right' ? 'slow smooth camera pan to the right' : scene.motion === 'static' ? 'subtle natural environmental movement with a steady camera' : 'slow cinematic camera push-in';
+  return `Animate the provided image into a coherent cinematic video. Preserve the original subject, identity, clothing, objects, composition and visual style. ${base}. Motion: ${camera}. Add realistic natural movement and subtle environmental motion. Keep anatomy and object geometry stable. No cuts, no new characters, no text, no logos, no morphing, no flicker.`.slice(0, 1200);
+}
+function prepareWanAnimation(i){
+  const scene = state.scenes[i];
+  if (!scene) return setStatus('Scene not found.');
+  if (!scene.imgData) return setStatus(`Scene ${i + 1}: attach or generate a still image first. Then prepare its animation.`);
+  const prompt = buildWanMotionPrompt(scene, i);
+  const promptBox = $('wanMotionPrompt');
+  if (promptBox) promptBox.value = prompt;
+  // Open synchronously from the button click so iOS Safari is less likely to block the new tab.
+  const win = window.open('https://igorcsis.github.io/nifty-vid/','_blank','noopener');
+  triggerDownload(scene.imgData, `jaani-scene-${i + 1}-wan-input.jpg`);
+  let copied = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(prompt).then(() => setStatus(`Scene ${i + 1}: image downloaded, motion prompt copied, and Wan 2.2 workspace opened. Upload the image there, paste the prompt, then bring the MP4 back here.`)).catch(() => setStatus(`Scene ${i + 1}: image downloaded and workspace opened. Copy the prepared prompt from AI Animation Lab manually.`));
+      copied = true;
+    }
+  } catch (e) {}
+  if (!copied) setStatus(`Scene ${i + 1}: image downloaded. Workspace ${win ? 'opened' : 'may have been blocked'}. Copy the prepared prompt from AI Animation Lab manually.`);
+  $('sec-animation').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function copyWanMotionPrompt(){
+  const value = $('wanMotionPrompt').value.trim();
+  if (!value) return setStatus('Prepare a scene first to create its motion prompt.');
+  try { await navigator.clipboard.writeText(value); setStatus('Wan 2.2 motion prompt copied.'); }
+  catch (e) { $('wanMotionPrompt').focus(); $('wanMotionPrompt').select(); setStatus('Clipboard was blocked. Select the prompt above and copy it manually.'); }
+}
+
 function renderScenesUI(){
   $('sceneCount').textContent = state.scenes.length + ' scenes';
   $('scenesList').innerHTML = state.scenes.map((s, i) => {
@@ -2355,6 +2406,7 @@ function renderScenesUI(){
         </div>
       </div>
       <button type="button" class="secondary" onclick="generateSceneImageApi(${i}).catch(e=>setStatus(e.message))">Generate AI Image for Scene ${i + 1}</button>
+      <button type="button" class="blue" onclick="prepareWanAnimation(${i})">Prepare scene for Wan 2.2 animation</button>
       <button type="button" class="secondary" onclick="fetchPexelsImage(${i}).catch(e=>setStatus('Scene ${i + 1}: ' + e.message))">Find free stock photo for Scene ${i + 1}</button>
       ${mediaPreview}
       <button type="button" class="danger" onclick="removeScene(${i})">Remove Scene</button>
