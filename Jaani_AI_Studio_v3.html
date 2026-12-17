@@ -3129,9 +3129,9 @@ async function quickBuildPackage(){
 }
 function quickResetTopic(ask=true){
  if(ask&&!confirm('Start a new topic? Current research, script and scenes will be cleared.'))return;
- state.topicReference='';state.topicSource='';state.researchNotes=[];state.refVideoTitle='';state.scenes=[];state.subtitles=[];
+ state.topicReference='';state.topicSource='';state.researchNotes=[];state.refVideoTitle='';state.scenes=[];state.subtitles=[];state.thumbDataUrl=null;state.thumbImg=null;state.audioDataUrl=null;state.audioName='';state.audioDuration=0;state.audioBuffer=null;
  ['topic','quickTopic','refUrl','script','voiceText','srtBox','ytTitle','ytDesc','ytTags'].forEach(id=>{if($(id))$(id).value='';});
- renderResearchBox();renderScenesUI();onSrtEdit();
+ renderResearchBox();renderScenesUI();drawThumbnail();onSrtEdit();
  $('topicLockStatus').innerHTML='<strong>Topic Reference:</strong> No topic selected. Choose a fresh trending topic first.';
  scheduleSave();setStatus('New topic workspace ready. Select a topic from Trending.');
 }
