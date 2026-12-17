@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827">
-<title>Jaani AI Studio v2.19 — Practical AI Animation</title>
+<title>Jaani AI Studio — Personal Video Workspace</title>
 <style>
 :root{
   --bg:#0b1220;--panel:#131f32;--panel2:#0e1829;--line:#263650;
@@ -112,15 +112,33 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 }
 .idea a{color:var(--accent2)}
 .yt-video-card{display:flex;gap:12px;align-items:flex-start}.yt-thumb{width:190px;max-width:38vw;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}.yt-video-info{flex:1;min-width:0}.yt-search-card{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:12px;align-items:start}.yt-search-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}.yt-search-card .muted{font-size:12px}@media(max-width:600px){.yt-video-card{display:block}.yt-thumb{width:100%;max-width:none;margin-bottom:8px}.yt-search-card{grid-template-columns:1fr}}
+ 
+/* TubeGen-inspired personal workspace refresh — preserves existing tool IDs and handlers */
+.studio-home{margin-top:14px;padding:20px;background:linear-gradient(135deg,#172943,#102235);border-color:#345071}
+.home-kicker{font-size:11px;letter-spacing:1.5px;font-weight:800;color:var(--accent);margin-bottom:6px}
+.studio-home h2{font-size:clamp(22px,4vw,30px);margin:0 0 5px}
+.studio-home>p{margin:0 0 15px}
+.home-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.home-action{display:flex;flex-direction:column;gap:5px;min-height:112px;padding:14px;border:1px solid #38506d;border-radius:14px;background:#0d1a2b;color:var(--txt);text-decoration:none}
+.home-action>span{font-size:22px}.home-action b{font-size:14px}.home-action small{font-size:12px;line-height:1.4;color:var(--muted)}
+.home-action.primary-action{border-color:var(--accent);background:#102b30}
+.home-tools{display:flex;flex-direction:column;gap:3px;margin-top:13px;padding:11px 13px;border-radius:11px;background:#0c1929;font-size:12px}
+.home-tools span{color:var(--muted)}
+.studio-section-label{margin:24px 2px 8px;color:var(--accent);font-size:11px;letter-spacing:1.3px;font-weight:800}
+.nav-bar{gap:7px;padding:9px 0}
+.nav-bar a{font-size:12px;padding:9px 12px}
+#sec-api,#sec-auto,#sec-animation,#sec-check{border-style:dashed}
+.card{scroll-margin-top:74px}
+@media(max-width:650px){.home-actions{grid-template-columns:1fr}.home-action{min-height:unset}.studio-home{padding:16px}.nav-bar a{font-size:11px;padding:8px 10px}}
 </style>
 </head>
 <body>
 <main>
 <section class="hero">
-  <span class="tag">VERSION 2.20 • TOPIC-LOCKED VIDEO WORKFLOW</span>
+  <span class="tag">PERSONAL STUDIO • ORGANIZED VIDEO WORKFLOW</span>
   <span class="tag blue">AUTOTUBE + FFMPEG COMPANION</span>
-  <h1>Jaani AI Studio v2.20 🎬</h1>
-  <p>Topic-locked production: trending topic → research → original script → matching scenes → voice, visuals, subtitles → title, thumbnail and MP4 export.</p>
+  <h1>Jaani AI Studio 🎬</h1>
+  <p>One connected workspace: discover → research → create → package → export. All advanced tools and creative references remain available.</p>
   <div class="row">
     <button type="button" class="secondary" onclick="saveProject(true)">💾 Save Project</button>
     <button type="button" class="secondary" onclick="exportProjectJSON()">⬇ Export Full JSON</button>
@@ -131,21 +149,28 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <p class="muted" id="storageStats">Storage: Local browser project (v2.17)</p>
 </section>
 
-<nav class="nav-bar">
-  <a href="#sec-quick">Quick Start</a>
-  <a href="#sec-api">0. API Manager</a>
-  <a href="#sec-trend">Trending</a>
-  <a href="#sec-topic">1. Research</a>
-  <a href="#sec-script">2. Script</a>
-  <a href="#sec-voice">3. Voice</a>
-  <a href="#sec-scenes">4. Scenes</a>
-  <a href="#sec-animation">AI Animation</a>
-  <a href="#sec-subs">5. Subtitles</a>
-  <a href="#sec-audio-fx">6. Music &amp; FX</a>
-  <a href="#sec-meta">7. Metadata</a>
-  <a href="#sec-export">8. Export</a>
-  <a href="#sec-check">9. Checklist</a>
+<nav class="nav-bar" aria-label="Main video workflow">
+  <a href="#studio-home">Home</a>
+  <a href="#sec-trend">1 · Discover</a>
+  <a href="#sec-topic">2 · Research</a>
+  <a href="#sec-script">3 · Script</a>
+  <a href="#sec-scenes">4 · Visuals</a>
+  <a href="#sec-voice">5 · Voice</a>
+  <a href="#sec-meta">6 · Package</a>
+  <a href="#sec-export">7 · Export</a>
+  <a href="#studio-more">More tools</a>
 </nav>
+<section class="studio-home card" id="studio-home">
+  <div class="home-kicker">YOUR PERSONAL VIDEO WORKSPACE</div>
+  <h2>What are we creating today?</h2>
+  <p>ایک موضوع منتخب کریں، پھر ہر مرحلہ اسی پروجیکٹ کے ساتھ آگے بڑھے گا۔</p>
+  <div class="home-actions">
+    <a class="home-action primary-action" href="#sec-trend"><span>📈</span><b>Find a trending topic</b><small>YouTube trends, video references and inspiration</small></a>
+    <a class="home-action" href="#sec-topic"><span>✍️</span><b>Start with my own idea</b><small>Research a topic you already have</small></a>
+    <a class="home-action" href="#sec-quick"><span>⚡</span><b>Quick video workflow</b><small>Build the story package in one flow</small></a>
+  </div>
+  <div class="home-tools"><b>Creative reference tools stay included</b><span>Thumbnail Inspiration · Title Inspiration · Video References · Channel Outlier Check</span></div>
+</section>
 <section class="card" id="sec-quick">
   <h2>⚡ Quick Start — Make a Video <span class="pill ok">Free-first workflow</span></h2>
   <p>آسان راستہ: موضوع منتخب کریں، اپنی تحقیق اور اصل اسکرپٹ بنائیں، مفت stock visuals لگائیں، پھر آواز اور ویڈیو export کریں۔ باقی Advanced Tools نیچے موجود ہیں۔</p>
@@ -166,7 +191,8 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <div class="row"><button type="button" class="blue" onclick="quickBuildPackage()">✨ Build story package from selected topic</button><button type="button" class="secondary" onclick="quickResetTopic()">Start a new topic</button></div>
   <p class="muted">یہ بٹن تحقیق، اصل اسکرپٹ، مناظر، سب ٹائٹلز، ٹائٹل/تفصیل اور اصل AI تھمب نیل تیار کرے گا۔ پھر visuals/voice مکمل کرکے Render دبائیں۔</p>
 </section>
-<section class="card" id="sec-api">
+<div class="studio-section-label" id="studio-more">MORE TOOLS · SETTINGS &amp; SPECIALIST WORKFLOWS</div>
+<section class="card" id="sec-api"><div class="studio-section-label">SETTINGS · CONNECT YOUR SERVICES</div>
   <h2>0. API Manager <span class="pill ok" id="apiProviderBadge">OpenRouter Free</span></h2>
   <div class="notice"><strong>Security &amp; Privacy:</strong> API keys stay in your browser's <code>localStorage</code> and are <strong>never</strong> included in project JSON or AutoTube Companion bundle exports.</div>
 
@@ -306,7 +332,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
 </section>
 
 
-<section class="card" id="sec-auto">
+<section class="card" id="sec-auto"><div class="studio-section-label">SPECIALIST TOOL · AUTOMATION</div>
   <h2>🚀 10. Jaani Auto Video Creator <span class="pill ok">NEW v2.9</span></h2>
   <div class="notice"><strong>Original-first workflow:</strong> Use trends and public YouTube videos as research signals only. Do not download/reuse other creators' YouTube footage. Find separately licensed stock footage, create original narration and edit scenes into a new video.</div>
   <div class="notice"><strong>Pakistan monetization note:</strong> YouTube Partner Program is available in Pakistan, but full ad revenue still requires 1,000 subscribers plus 4,000 valid public watch hours in 12 months or 10 million valid Shorts views in 90 days, followed by channel review. TikTok Creator Rewards and Instagram Gifts/Subscriptions depend on eligible countries and may not be available to Pakistan-based accounts; check each app’s current Creator/Earn dashboard. Brand partnerships are a separate route.</div>
@@ -497,7 +523,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   <div id="scenesList"></div>
 </section>
 
-<section class="card" id="sec-animation">
+<section class="card" id="sec-animation"><div class="studio-section-label">SPECIALIST TOOL · AI VIDEO ANIMATION</div>
   <h2>AI Animation Lab — Wan 2.2</h2>
   <div class="notice"><strong>Real image-to-video animation:</strong> This opens the free public NiftyVid workspace, which uses Wan 2.2 on a shared GPU. It creates a short moving video from a still image — not a zoom slideshow. Public capacity is limited, queues and outages can happen, and clips are short (up to about 4.5 seconds). Do not upload private images.</div>
   <ol>
@@ -625,7 +651,7 @@ footer{margin-top:22px;color:var(--muted);font-size:12px;text-align:center}
   </div>
 </section>
 
-<section class="card" id="sec-check">
+<section class="card" id="sec-check"><div class="studio-section-label">PUBLISHING &amp; QUALITY CONTROL</div>
   <h2>9. YouTube Publishing &amp; Originality Checklist</h2>
   <label><input type="checkbox" id="chk1" style="width:auto" onchange="scheduleSave()"> Facts checked against reliable primary/academic sources</label>
   <label><input type="checkbox" id="chk2" style="width:auto" onchange="scheduleSave()"> Original script, narration and transformative editing</label>
