@@ -3034,7 +3034,7 @@ async function attachPexelsVideo(index, sceneNo){
 
 
 /* -------------------- QUICK START WORKFLOW -------------------- */
-async async function quickResearch(){
+async function quickResearch(){
   const topic=$('quickTopic').value.trim();
   if(!topic) return setStatus('Enter a topic in Quick Start first.');
   if(state.topicReference&&state.topicReference.toLowerCase()!==topic.toLowerCase())return setStatus('A different topic is locked. Tap Start a new topic first.');
@@ -3042,7 +3042,7 @@ async async function quickResearch(){
   await researchTopic();
   $('sec-topic').scrollIntoView({behavior:'smooth',block:'start'});
 }
-async async function quickScript(){
+async function quickScript(){
   const topic=$('quickTopic').value.trim();
   if(!topic) return setStatus('Enter a topic in Quick Start first.');
   if(state.topicReference&&state.topicReference.toLowerCase()!==topic.toLowerCase())return setStatus('A different topic is locked. Tap Start a new topic first.');
